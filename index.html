@@ -161,9 +161,10 @@ const CASHIER = {x: 845, y: 405};
 // challenge mode: pitchfork + wolves, drought (well + watering can), rain and floods
 const WELL = {x: 520, y: 650}, WATER_MAX = 12, HP_MAX = 3, COOP = {x: 690, y: 730, w: 220, h: 140};
 const BUGHOUSE = {x: 520, y: 775}, SCARE = {x: 640, y: 640}, ROD = {x: 770, y: 225}, TAXSPOT = {x: 520, y: 275};
-const CH_PADS = [{id: 'horca', price: 2, x: 720, y: 500, icon: 'horca'}, PADS[0], {id: 'pozo', price: 40, x: WELL.x, y: WELL.y, icon: 'regadera'}, ...PADS.slice(1, 5),
-  {id: 'espantapajaros', price: 200, x: SCARE.x, y: SCARE.y, icon: 'espantapajaros'}, ...PADS.slice(5, 6), {id: 'mariquitas', price: 250, x: BUGHOUSE.x, y: BUGHOUSE.y, icon: 'mariquita'}, ...PADS.slice(6, 7), {id: 'pararrayos', price: 300, x: ROD.x, y: ROD.y, icon: 'pararrayos'},
-  ...PADS.slice(7, 8), {id: 'horcaHierro', price: 350, x: 1000, y: 470, icon: 'horcaHierro'}, ...PADS.slice(8, 10), {id: 'invernadero', price: 600, x: 1010, y: 760, icon: 'invernadero'}, ...PADS.slice(10)];
+const CH_PADS = [{id: 'horca', price: 2, x: 720, y: 500, icon: 'horca'}, PADS[0], {id: 'pozo', price: 40, x: WELL.x, y: WELL.y, icon: 'regadera'}, ...PADS.slice(1, 7),
+  {id: 'espantapajaros', price: 300, x: SCARE.x, y: SCARE.y, icon: 'espantapajaros'}, PADS[7], {id: 'mariquitas', price: 400, x: BUGHOUSE.x, y: BUGHOUSE.y, icon: 'mariquita'},
+  {id: 'horcaHierro', price: 350, x: 1000, y: 470, icon: 'horcaHierro'}, PADS[8], PADS[9], {id: 'pararrayos', price: 600, x: ROD.x, y: ROD.y, icon: 'pararrayos'},
+  PADS[10], {id: 'invernadero', price: 900, x: 1010, y: 760, icon: 'invernadero'}, ...PADS.slice(11)];
 // buildings a lightning bolt can set on fire (r = how close you must be to put it out)
 const BUILD = {puesto: {x: 600, y: 335, r: 130}, gallinero: {x: 800, y: 745, r: 95}, vacas: {x: 400, y: 900, r: 95}, queseria: {x: 650, y: 925, r: 95}, hipica: {x: 1230, y: 440, r: 95}};
 const CYC = ['sun', 'rain', 'sun', 'storm', 'frost', 'rain', 'sun', 'hail'];
