@@ -751,6 +751,10 @@ function updChallenge(dt) {
   S.ct += dt; const T = S.ct, E = S.ev;
   // wolves: first pack at 3:00, then bigger packs every 2-3 minutes
   if (!E.wW && T > E.wolfT - 8) { E.wW = 1; showAlert(done('horca') ? tr('aWolves') : tr('aWolvesNo'), 'red'); howl() }
+  // wolves and boars never overlap: each waits until the other has been gone for 30 s
+  if (wolves.some(w => w.st !== 'dead')) E.lastWolf = T;
+  if (boars.some(b => b.st !== 'dead')) E.lastBoar = T;
+  if (T >= E.wolfT && T - (E.lastBoar ?? -99) < 30) E.wolfT = T + 5;
   if (T >= E.wolfT) { spawnWolves(Math.min(5, 2 + Math.floor(E.wave / 3)), E.wave >= 8 ? 3 : 2); E.wave++; E.wolfT = T + rnd(130, 170) - Math.min(30, E.wave * 3); E.wW = 0 }
   // weather: first drought at 5:00, first rain at 8:00, then alternating
   if (!E.cur) {
@@ -885,6 +889,7 @@ function updTax(dt, T) {
 function updBoars(dt, T) {
   const E = S.ev;
   if (!E.bW && T > E.boarT - 6) { E.bW = 1; showAlert(tr('aBoar'), 'red'); snd('grunt', 110, .5, 'sawtooth', .07, .7) }
+  if (T >= E.boarT && (T - (E.lastWolf ?? -99) < 30 || E.wolfT - T < 10)) { E.boarT = T + 5; E.bW = 0 }
   if (T >= E.boarT) {
     const n = E.boarN >= 4 ? 2 : 1; E.boarN++; E.boarT = T + rnd(180, 240); E.bW = 0;
     for (let i = 0; i < n; i++) { const left = Math.random() < .5, x = left ? 40 : W - 40, y = rnd(500, 1000); boars.push({x, y, sx: x, sy: y, hp: 5, max: 5, st: 'roam', t: 0, cd: 2, hit: 0, dir: 1, moving: true, age: 0, tgt: null}) }
