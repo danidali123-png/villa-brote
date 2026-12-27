@@ -167,7 +167,8 @@ const CH_PADS = [{id: 'horca', price: 2, x: 720, y: 500, icon: 'horca'}, PADS[0]
   PADS[10], {id: 'invernadero', price: 900, x: 1010, y: 760, icon: 'invernadero'}, ...PADS.slice(11)];
 // buildings a lightning bolt can set on fire (r = how close you must be to put it out)
 const BUILD = {puesto: {x: 600, y: 335, r: 130}, gallinero: {x: 800, y: 745, r: 95}, vacas: {x: 400, y: 900, r: 95}, queseria: {x: 650, y: 925, r: 95}, hipica: {x: 1230, y: 440, r: 95}};
-const CYC = ['sun', 'rain', 'sun', 'storm', 'frost', 'rain', 'sun', 'hail'];
+// weather is random: storms from 12:00, frost from 15:00, hail from 20:00, never the same twice in a row
+const nextWeather = (T, prev) => { const p = ['sun', 'rain', ...(T > 720 ? ['storm'] : []), ...(T > 900 ? ['frost'] : []), ...(T > 1200 ? ['hail'] : [])].filter(k => k !== prev); return p[Math.random() * p.length | 0] };
 const DMG = () => done('horcaHierro') ? 2 : 1;
 const pads = () => mode === 'chal' ? CH_PADS : PADS;
 const CH = () => mode === 'chal';
@@ -279,7 +280,7 @@ let S, P, tiles = [], cust = [], queue = [], helpers = [], hens = [], cows = [],
 let flyers = [], floats = [], confetti = [], wolves = [], crows = [], coon = null, taxman = null, bolt = null, boars = [], hail = [];
 let mode = 'normal', spawnT = 1, padT = 0, padLock = false, cd = {h: 0, d: 0, c: 0, p: 0, e: 0, m: 0, q: 0, k: 0, cash: 0, f: 0, hc: 0, atk: 0, w: 0, ext: 0}, time = 0, saveT = 0, playing = false;
 const fresh = () => ({money: 0, coins: 0, done: [], paid: {}, shelf: {trigo: 0, zanahoria: 0, huevo: 0, leche: 0, queso: 0}, stack: [], px: 600, py: 520, tray: 0, fin: false, milk: 0, dIn: 0, dOut: 0, made: 0, milked: 0, taken: 0, lv: {}, hay: 0, hcoins: 0, rides: 0, playT: 0, endT: 0, earned: 0, served: 0, sold: {},
-  hp: HP_MAX, ct: 0, regT: 0, water: 0, hens: 3, henT: 0, flood: 0, kills: 0, rotten: 0, ev: {wolfT: 180, wave: 0, wthT: 300, wthK: 'sun', cur: null, storms: 0, cyc: 0, crowT: 255, crowN: 0, coonT: 450, taxT: 600, taxN: 0, boltT: 8, boarT: 750, boarN: 0, bugT: 570, bugN: 0, spreadT: 5, ladyT: 2.5, hailT: 0}, fire: {}, taxPaid: 0, cause: ''});
+  hp: HP_MAX, ct: 0, regT: 0, water: 0, hens: 3, henT: 0, flood: 0, kills: 0, rotten: 0, ev: {wolfT: 180, wave: 0, wthT: rnd(270, 420), wthK: Math.random() < .5 ? 'sun' : 'rain', cur: null, storms: 0, crowT: rnd(240, 600), crowN: 0, coonT: rnd(300, 660), taxT: 600, taxN: 0, boltT: 8, boarT: rnd(540, 900), boarN: 0, bugT: rnd(360, 720), bugN: 0, spreadT: 5, ladyT: 2.5, hailT: 0}, fire: {}, taxPaid: 0, cause: ''});
 const done = id => S.done.includes(id);
 const drought = () => CH() && S.ev.cur && S.ev.cur.k === 'sun', raining = () => CH() && S.ev.cur && (S.ev.cur.k === 'rain' || S.ev.cur.k === 'storm'), storming = () => CH() && S.ev.cur && S.ev.cur.k === 'storm';
 const frosty = () => CH() && S.ev.cur && S.ev.cur.k === 'frost' && !done('invernadero'), hailing = () => CH() && S.ev.cur && S.ev.cur.k === 'hail';
@@ -760,7 +761,7 @@ function updChallenge(dt) {
     if (E.cur.k === 'sun') tiles.forEach(t => t.wet = false);
     if (E.cur.k === 'frost') tiles.forEach(t => { t.cov = false; t.frz = 0 });
     const k = E.cur.k; E.cur = null; E.storms++; E.tW = 0;
-    E.cyc = (E.cyc || 0) + 1; E.wthK = CYC[E.cyc % CYC.length]; E.wthT = T + (E.storms === 1 ? 140 : rnd(110, 160));
+    E.wthK = nextWeather(T, k); E.wthT = T + rnd(110, 160);
   }
   S.flood = raining() ? Math.min(1, S.flood + dt / 12) : Math.max(0, S.flood - dt / 6);
   for (const t of tiles) if (t.splash) t.splash = Math.max(0, t.splash - dt);
@@ -864,7 +865,7 @@ function catchCoon() {
 function updTax(dt, T) {
   const E = S.ev;
   if (!taxman && T >= E.taxT) {
-    const amt = Math.min(400, 30 + 30 * E.taxN); E.taxN++; E.taxT = T + 240;
+    const amt = Math.min(400, 40 + 40 * E.taxN); E.taxN++; E.taxT = 600 + 300 * E.taxN;
     taxman = {x: -40, y: 95, amt, st: 'in', t: 20, dir: 1, moving: true, wp: [{x: TAXSPOT.x, y: 95}, TAXSPOT]};
     showAlert(tr('aTax')(amt), 'sun');
   }
