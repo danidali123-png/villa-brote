@@ -198,8 +198,8 @@ const DMG = () => done('horcaHierro') ? 2 : 1;
 const BOSS_T = [1200, 2100, 3000];
 // neighbour requests: where the neighbour waits, and the base amount of each product
 const ORDER = {x: 430, y: 400}, ORDER_N = {trigo: 14, zanahoria: 10, huevo: 8, queso: 4};
-// food eaten at the stand to heal: [product, hearts]
-const FOOD = [['queso', 2], ['huevo', 1], ['leche', 1], ['zanahoria', 1]];
+// food eaten at the stand to heal 1 heart: [product, how many], cheapest first
+const FOOD = [['zanahoria', 2], ['huevo', 2], ['leche', 2], ['queso', 1]], EAT_T = 2, FULL_T = 20;
 const pads = () => mode === 'chal' ? CH_PADS : PADS;
 const CH = () => mode === 'chal';
 const SPECIES = [
@@ -247,7 +247,7 @@ const TXT = {
     seasons: ['Primavera', 'Verano', 'Otoño', 'Invierno'], aSeason: ['', '¡Llega el verano! Más sequías y cuervos', '¡Llega el otoño! Más tormentas, jabalíes y plagas', '¡Llega el invierno! Heladas, cultivos lentos y más lobos'],
     aOrder: (n, c, p) => '¡' + n + ' te hace un encargo: ' + c + ' ' + p + '!', gOrder: (c, p, s) => 'Encargo: lleva ' + c + ' ' + p + ' al vecino (' + s + ')', orderOk: r => '¡Encargo cumplido! +' + r, orderUp: u => '¡Encargo cumplido! Mejora gratis: ' + u, orderFail: 'El vecino se ha ido sin su encargo', stOrders: 'Encargos cumplidos',
     aCombo: {crows: '¡Doble problema! Además vienen cuervos', bugs: '¡Doble problema! Además llega una plaga', coon: '¡Doble problema! Además ronda el mapache', boar: '¡Doble problema! Además entra un jabalí'},
-    up_ayudantes: 'Ayudantes', yum: n => '¡Ñam! +' + n, gEat: 'Pasa por el puesto para comer y curarte', gEatNo: 'Sin comida en el puesto: vende zanahorias, huevos o queso para curarte',
+    up_ayudantes: 'Ayudantes', yum: n => '¡Ñam! +' + n, gEat: 'Quédate quieto en el puesto para comer y curarte', gEatNo: 'Sin comida en el puesto: deja zanahorias, huevos o queso para curarte',
     aAlpha: '¡Aullidos en el bosque… viene el lobo alfa!', gAlpha: '¡Lobo alfa! Apártate cuando se agache y golpéalo', alphaWin: '¡Has vencido al lobo alfa! +100',
     aNight: '¡Cae la noche de tormenta! Aguanta hasta el amanecer', gNight: s => 'Noche de tormenta: aguanta (' + s + ')', nightWin: '¡Amanece! Has sobrevivido a la noche +150',
     aBear: '¡Un oso ha bajado de la montaña!', gBear: '¡Oso! Golpéalo antes de que destroce la granja', bearWin: '¡Has echado al oso! +250', bearGone: 'El oso vuelve a la montaña', bearSmash: b => '¡El oso destroza ' + b + ' y empieza a arder!',
@@ -294,7 +294,7 @@ const TXT = {
     seasons: ['Spring', 'Summer', 'Autumn', 'Winter'], aSeason: ['', 'Summer is here! More droughts and crows', 'Autumn is here! More storms, boars and pests', 'Winter is here! Frost, slow crops and more wolves'],
     aOrder: (n, c, p) => n + ' has a request: ' + c + ' ' + p + '!', gOrder: (c, p, s) => 'Request: bring ' + c + ' ' + p + ' to the neighbour (' + s + ')', orderOk: r => 'Request done! +' + r, orderUp: u => 'Request done! Free upgrade: ' + u, orderFail: 'The neighbour left without their order', stOrders: 'Requests done',
     aCombo: {crows: 'Double trouble! Crows are coming too', bugs: 'Double trouble! Pests are coming too', coon: 'Double trouble! The raccoon is around too', boar: 'Double trouble! A boar is coming too'},
-    up_ayudantes: 'Helpers', yum: n => 'Yum! +' + n, gEat: 'Visit the stand to eat and heal', gEatNo: 'No food at the stand: sell carrots, eggs or cheese to heal',
+    up_ayudantes: 'Helpers', yum: n => 'Yum! +' + n, gEat: 'Stand still at the stand to eat and heal', gEatNo: 'No food at the stand: drop off carrots, eggs or cheese to heal',
     aAlpha: 'Howls in the woods… the alpha wolf is coming!', gAlpha: 'Alpha wolf! Step away when it crouches and hit it', alphaWin: 'You beat the alpha wolf! +100',
     aNight: 'A stormy night falls! Hold on until dawn', gNight: s => 'Stormy night: hold on (' + s + ')', nightWin: 'Dawn! You survived the night +150',
     aBear: 'A bear came down from the mountain!', gBear: 'Bear! Hit it before it wrecks the farm', bearWin: 'You drove the bear away! +250', bearGone: 'The bear goes back to the mountain', bearSmash: b => 'The bear wrecks ' + b + ' and it catches fire!',
@@ -881,10 +881,17 @@ function updChallenge(dt) {
   // hens come back slowly; hearts heal when it is calm
   if (done('gallinero') && S.hens < 3 && (S.henT += dt) > 45) { S.henT = 0; S.hens++; hens.push(...makeHens(1)) }
   // hearts only come back by eating at the stand
-  if (S.hp < HP_MAX && !(cd.eat > 0) && dist(P.x, P.y, DZ.x, DZ.y) < 80) {
-    const miss = HP_MAX - S.hp, f = FOOD.filter(([k]) => S.shelf[k] > 0).sort((a, b) => Math.abs(a[1] - miss) - Math.abs(b[1] - miss))[0];
-    if (f) { S.shelf[f[0]]--; S.hp = Math.min(HP_MAX, S.hp + f[1]); S.eaten = (S.eaten || 0) + 1; cd.eat = 1; fly(f[0], DZ.x, DZ.y - 70, () => ({x: P.x, y: P.y - 40}), .3); float(tr('yum')(f[1]), P.x, P.y - 80, '#ffb3b3'); snd('eat', 700, .12, 'triangle', .06, 1.3); updHud() }
-  }
+  // eating: stand still at the stand for 2 s with no wolves, boar or bear on the farm;
+  // each heart costs 2 carrots, eggs or milk (or 1 cheese), then you are full for 20 s
+  const food = S.hp < HP_MAX && !wolvesOn() && !(cd.eat > 0) && !P.moving && dist(P.x, P.y, DZ.x, DZ.y) < 80 && FOOD.find(([k, n]) => S.shelf[k] >= n);
+  if (food) {
+    S.eatT = (S.eatT || 0) + dt;
+    if (S.eatT >= EAT_T) {
+      S.eatT = 0; S.shelf[food[0]] -= food[1]; S.hp++; S.eaten = (S.eaten || 0) + 1; cd.eat = FULL_T;
+      for (let i = 0; i < food[1]; i++) fly(food[0], DZ.x, DZ.y - 70, () => ({x: P.x, y: P.y - 40}), .3 + i * .08);
+      float(tr('yum')(1), P.x, P.y - 80, '#ffb3b3'); snd('eat', 700, .12, 'triangle', .06, 1.3); updHud();
+    }
+  } else S.eatT = 0;
 }
 // crows: land on ripe crops and eat them; walking near scares them; a scarecrow keeps them away
 // from 30:00 every change of weather brings a second threat with it
@@ -1170,7 +1177,7 @@ function updGoal() {
   else if (CH() && boars.some(b => b.st !== 'dead' && b.st !== 'flee') && !wolves.some(w => w.st !== 'dead' && w.st !== 'flee')) { const b = boars.filter(b => b.st !== 'dead' && b.st !== 'flee').sort((a, c) => dist(P.x, P.y, a.x, a.y) - dist(P.x, P.y, c.x, c.y))[0]; g = {t: tr('gBoar'), x: b.x, y: b.y} }
   else if (CH() && wolvesOn()) { const w = wolves.filter(w => w.st !== 'dead' && w.st !== 'flee').sort((a, b) => dist(P.x, P.y, a.x, a.y) - dist(P.x, P.y, b.x, b.y))[0]; const hp = pads().find(p => p.id === 'horca'); g = done('horca') ? {t: tr('gWolves'), ...near(w)} : {t: tr('gWolvesNo'), x: hp.x, y: hp.y} }
   else if (CH() && S.ev.night) g = {t: tr('gNight')(Math.max(0, Math.ceil(S.ev.night - S.ct)))};
-  else if (CH() && S.hp < HP_MAX && FOOD.some(([k]) => S.shelf[k] > 0 || S.stack.includes(k))) g = {t: tr('gEat'), ...DZ};
+  else if (CH() && S.hp < HP_MAX && !(cd.eat > 0) && FOOD.some(([k, n]) => S.shelf[k] + S.stack.filter(i => i === k).length >= n)) g = {t: tr('gEat'), ...DZ};
   else if (CH() && Object.keys(S.fire).length) { const k = Object.keys(S.fire).sort((a, b) => dist(P.x, P.y, BUILD[a].x, BUILD[a].y) - dist(P.x, P.y, BUILD[b].x, BUILD[b].y))[0]; g = done('pozo') && S.water <= 0 ? {t: tr('gFireW'), ...WELL} : {t: tr('gFire')(tr('bld')[k]), x: BUILD[k].x, y: BUILD[k].y} }
   else if (CH() && coon && !coon.caught && coon.st !== 'run' || CH() && coon && coon.st === 'run' && coon.bag) g = {t: tr('gCoon'), x: coon.x, y: coon.y};
   else if (CH() && taxman && taxman.st === 'in' && !taxman.wp.length && S.money < taxman.amt) g = {t: tr('gTax')(taxman.amt, Math.ceil(taxman.t)), ...(S.coins ? CS : {})};
@@ -1826,6 +1833,7 @@ function render() {
     if (P.inv > 0 && Math.floor(time * 16) % 2) ctx.globalAlpha = .45;
     if (done('horca') && CH()) { ctx.save(); ctx.translate(P.x - P.dir * 14, P.y - 26); ctx.scale(-P.dir, 1); ctx.rotate(P.swing > 0 ? -1.6 * Math.sin(P.swing / .25 * Math.PI) : -.25); drawItem('horca', 0, -6, 1.5); ctx.restore() }
     drawChar(P.x, P.y, {k: 'humano', shirt: '#d9534f', overall: '#3b6fb6', hat: 'paja'}, P.moving, P.dir);
+    if (CH() && S.eatT > 0) { ctx.fillStyle = 'rgba(59,42,26,.7)'; circ(P.x + 26, P.y - 62, 12); ctx.strokeStyle = '#ff8fa3'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(P.x + 26, P.y - 62, 9, -Math.PI / 2, -Math.PI / 2 + S.eatT / EAT_T * Math.PI * 2); ctx.stroke() }
     ctx.globalAlpha = 1;
     if ((drought() || Object.keys(S.fire).length) && done('pozo')) { drawItem('regadera', P.x + P.dir * 20, P.y - 12, 1); ctx.fillStyle = 'rgba(59,42,26,.8)'; rr(P.x - 20, P.y + 8, 40, 7, 3.5); ctx.fillStyle = '#5bb4f0'; rr(P.x - 19, P.y + 9, 38 * S.water / WATER_MAX, 5, 2.5) }
     drawStack(P.x, P.y, S.stack, Math.max(0, S.stack.length - P.pend), S.stack.length >= capacity());
