@@ -89,6 +89,28 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .pick.pact .tag{background:#d9534f}
 @keyframes deal{from{transform:translateY(30px) rotate(-4deg);opacity:0}to{transform:none;opacity:1}}
 @media(max-width:500px){.card button.pick{flex-basis:100%;max-width:none;flex-direction:row;flex-wrap:wrap;text-align:left;column-gap:10px}.pick canvas{width:48px;height:48px;order:-1}.pick b{flex:1}.pick small{flex-basis:100%}}
+.pick.r-r{border-color:#3b6fb0;box-shadow:0 4px 0 #3b6fb0}
+.pick.r-l{border-color:#c9951b;box-shadow:0 4px 0 #c9951b,0 0 18px #ffd34d;background:linear-gradient(#fff8dc,#ffe9a8)}
+.pick.r-r .tag{background:#4a86c5}.pick.r-l .tag{background:#d9a520}
+.pick .fam{font-size:12px;font-weight:700;color:#fff;border-radius:8px;padding:2px 8px;margin-top:2px}
+.pick .fam.hit{outline:3px solid #ffd34d;animation:pulse 1s infinite alternate}
+@keyframes pulse{to{transform:scale(1.07)}}
+#deck{position:fixed;left:calc(env(safe-area-inset-left) + 8px);bottom:calc(env(safe-area-inset-bottom) + 8px);max-width:calc(100% - 16px);background:rgba(255,250,240,.88);border:3px solid #3b2a1a;border-radius:14px;padding:4px 6px;display:flex;flex-direction:column;gap:3px;cursor:pointer;font:inherit;color:#3b2a1a;z-index:5}
+#deck[hidden],.inmenu #deck{display:none}
+.famRow{display:flex;gap:4px;flex-wrap:wrap}
+.famChip{font-size:11px;font-weight:700;color:#fff;border-radius:7px;padding:1px 6px;opacity:.75}
+.famChip.on{opacity:1;box-shadow:0 0 0 2px #ffd34d}
+.miniRow{display:flex;gap:3px;overflow:hidden;flex-wrap:wrap;max-width:330px}
+.mini{position:relative;width:30px;height:30px;border-radius:7px;background:#fff;border:2px solid #7cbf5a;display:grid;place-items:center}
+.mini.r-r{border-color:#4a86c5}.mini.r-l{border-color:#d9a520;background:#fff1c2}.mini.r-p{border-color:#d9534f;background:#fde3df}
+.mini canvas{width:26px;height:26px}
+.mini i{position:absolute;right:-4px;bottom:-5px;font-style:normal;font-size:10px;font-weight:700;background:#3b2a1a;color:#fff;border-radius:6px;padding:0 3px}
+#deckList{display:flex;flex-direction:column;gap:6px;text-align:left;margin:10px 0}
+.famInfo{border:2px solid;border-radius:12px;padding:5px 10px;display:flex;flex-direction:column}
+.famInfo small{margin:0;opacity:.55;font-size:13px}.famInfo small.on{opacity:1;font-weight:700}
+.deckCard{display:flex;gap:8px;align-items:center;background:#fff;border:2px solid #7cbf5a;border-radius:12px;padding:4px 8px}
+.deckCard.r-r{border-color:#4a86c5}.deckCard.r-l{border-color:#d9a520;background:#fff8dc}.deckCard.r-p{border-color:#d9534f;background:#fde3df}
+.deckCard canvas{width:40px;height:40px;flex:none}.deckCard small{display:block;margin:0;font-size:13px}
 .recTabs{display:flex;justify-content:center;margin-top:8px}
 .scoreBox{margin:12px 0 4px;background:#3b2a1a;color:#fffaf0;border-radius:18px;padding:10px 12px}
 .scoreBox:empty{display:none}
@@ -112,6 +134,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </head>
 <body class="inmenu">
 <canvas id="c"></canvas>
+<button id="deck" hidden aria-label="Cartas"></button>
 <div id="hud">
   <div class="pill"><span class="coin"></span><b id="m">0</b></div>
   <div class="pill hearts" id="hp" hidden><svg viewBox="0 0 24 24"><path d="M12 21s-8.5-5.2-8.5-11.2A4.8 4.8 0 0 1 12 6.6a4.8 4.8 0 0 1 8.5 3.2C20.5 15.8 12 21 12 21z" fill="#e5484d" stroke="#3b2a1a" stroke-width="2"/></svg><svg viewBox="0 0 24 24"><path d="M12 21s-8.5-5.2-8.5-11.2A4.8 4.8 0 0 1 12 6.6a4.8 4.8 0 0 1 8.5 3.2C20.5 15.8 12 21 12 21z" fill="#e5484d" stroke="#3b2a1a" stroke-width="2"/></svg><svg viewBox="0 0 24 24"><path d="M12 21s-8.5-5.2-8.5-11.2A4.8 4.8 0 0 1 12 6.6a4.8 4.8 0 0 1 8.5 3.2C20.5 15.8 12 21 12 21z" fill="#e5484d" stroke="#3b2a1a" stroke-width="2"/></svg></div>
@@ -132,6 +155,13 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
       <div class="seg"><button data-lang="es">Español</button><button data-lang="en">English</button></div>
     </div>
     <small data-t="controls">Phone: drag your finger to move · PC: WASD or arrow keys</small>
+  </div>
+</div>
+<div class="over" id="deckV" hidden>
+  <div class="card wide">
+    <h1 data-t="deckTitle">Your cards</h1>
+    <div id="deckList"></div>
+    <button id="deckBack" data-t="deckBack">Keep playing</button>
   </div>
 </div>
 <div class="over" id="cards" hidden>
@@ -254,15 +284,23 @@ const PAL = [{g: '#7cbf5a', t: '#6aad4a', l1: '#3f8a3a', l2: '#56a64a', fr: '#e0
   {g: '#b4b95c', t: '#a0a64c', l1: '#c9622a', l2: '#e8a03a', fr: '#8a3b1e', fl: 0, bg: '#8f9744'}, {g: '#e4ecef', t: '#c9d6db', l1: '#5e8576', l2: '#f4f8f9', fr: '#e04848', fl: 0, bg: '#b9c8cd'}];
 const pal = () => PAL[playing ? season() : 0];
 // roguelite cards (only in the roguelite challenge; S.cards holds the ids picked)
-const CARDS = {corazon: {max: 2, icon: 'heart'}, afilada: {max: 2, icon: 'horcaHierro'}, rapida: {max: 2, icon: 'horca'}, ligera: {max: 2, icon: 'botas'}, mochila: {max: 2, icon: 'mochila'}, apetito: {max: 1, icon: 'queso'}, precios: {max: 2, icon: 'puesto'},
-  cazador: {max: 1, icon: 'wolf'}, abono: {max: 2, icon: 'cultivo'}, vecinos: {max: 1, icon: 'order'}, amigo: {max: 1, icon: 'tax'}, suerte: {max: 1, icon: 'w_sun'}, escudo: {max: 1, icon: 'espantapajaros'}, vampiro: {max: 1, icon: 'alpha'}, bolsa: {max: 9, icon: 'moneda'},
-  cristal: {max: 1, icon: 'horcaHierro', pact: 1}, lobo: {max: 1, icon: 'big', pact: 1}, prisa: {max: 1, icon: 'botas', pact: 1}, avaricia: {max: 1, icon: 'moneda', pact: 1}};
+// r: c common, r rare, l legendary, p pact · f: family (3 and 5 cards of one family give a bonus)
+const CARDS = {afilada: {max: 2, icon: 'horcaHierro', r: 'c', f: 'caza'}, cazador: {max: 1, icon: 'wolf', r: 'c', f: 'caza'}, rapida: {max: 2, icon: 'horca', r: 'r', f: 'caza'}, vampiro: {max: 1, icon: 'alpha', r: 'r', f: 'caza'}, alfa: {max: 1, icon: 'big', r: 'l', f: 'caza'},
+  abono: {max: 2, icon: 'cultivo', r: 'c', f: 'cosecha'}, mochila: {max: 2, icon: 'mochila', r: 'c', f: 'cosecha'}, ligera: {max: 2, icon: 'botas', r: 'c', f: 'cosecha'}, suerte: {max: 1, icon: 'w_sun', r: 'r', f: 'cosecha'}, eterna: {max: 1, icon: 'trigo', r: 'l', f: 'cosecha'},
+  apetito: {max: 1, icon: 'queso', r: 'c', f: 'defensa'}, espinas: {max: 1, icon: 'boar', r: 'c', f: 'defensa'}, corazon: {max: 2, icon: 'heart', r: 'r', f: 'defensa'}, escudo: {max: 1, icon: 'espantapajaros', r: 'r', f: 'defensa'}, roble: {max: 1, icon: 'heart', r: 'l', f: 'defensa'},
+  precios: {max: 2, icon: 'puesto', r: 'c', f: 'comercio'}, bolsa: {max: 9, icon: 'moneda', r: 'c', f: 'comercio'}, vecinos: {max: 1, icon: 'order', r: 'r', f: 'comercio'}, amigo: {max: 1, icon: 'tax', r: 'r', f: 'comercio'}, oro: {max: 1, icon: 'moneda', r: 'l', f: 'comercio'},
+  trebol: {max: 1, icon: 'cultivo', r: 'l', f: ''},
+  cristal: {max: 1, icon: 'horcaHierro', r: 'p', f: 'caza'}, lobo: {max: 1, icon: 'big', r: 'p', f: 'caza'}, prisa: {max: 1, icon: 'botas', r: 'p', f: 'cosecha'}, avaricia: {max: 1, icon: 'moneda', r: 'p', f: 'comercio'}};
+for (const id in CARDS) if (CARDS[id].r === 'p') CARDS[id].pact = 1;
+const FAMS = ['caza', 'cosecha', 'defensa', 'comercio'], FAM_COL = {caza: '#c0563a', cosecha: '#6aa84f', defensa: '#4a86c5', comercio: '#d9a520'};
 const cardN = id => RG() && S && S.cards ? S.cards.filter(c => c === id).length : 0;
-const hpMax = () => HP_MAX + cardN('corazon') - cardN('cristal');
-const atkMul = () => Math.pow(.7, cardN('rapida'));
-const priceMul = () => 1 + .25 * cardN('precios') + .5 * cardN('lobo');
-const wolfCoin = () => 5 + 10 * cardN('cazador');
-const DMG = () => (done('horcaHierro') ? 2 : 1) + cardN('afilada') + 2 * cardN('cristal');
+const famN = fm => RG() && S && S.cards ? S.cards.filter(c => CARDS[c] && CARDS[c].f === fm).length + cardN('trebol') : 0;
+const famLv = fm => { const n = famN(fm); return n >= 5 ? 2 : n >= 3 ? 1 : 0 };
+const hpMax = () => HP_MAX + cardN('corazon') - cardN('cristal') + 2 * cardN('roble') + (famLv('defensa') >= 1 ? 1 : 0);
+const atkMul = () => Math.pow(.7, cardN('rapida')) * (famLv('caza') >= 2 ? .75 : 1);
+const priceMul = () => 1 + .25 * cardN('precios') + .5 * cardN('lobo') + cardN('oro') + (famLv('comercio') >= 1 ? .2 : 0);
+const wolfCoin = () => 5 + 10 * cardN('cazador') + 20 * cardN('alfa') + (famLv('caza') >= 2 ? 10 : 0);
+const DMG = () => (done('horcaHierro') ? 2 : 1) + cardN('afilada') + 2 * cardN('cristal') + (famLv('caza') >= 1 ? 1 : 0);
 // bosses: fixed events at 20:00 (alpha wolf), 35:00 (stormy night) and 50:00 (bear)
 const BOSS_T = [1200, 2100, 3000];
 // neighbour requests: where the neighbour waits, and the base amount of each product
@@ -329,7 +367,11 @@ const TXT = {
     aHail: 'Se acerca granizo: esquiva las sombras', gHail: s => 'Granizo: esquiva las sombras que caen (' + s + ')', deadHail: 'El granizo te ha dejado fuera de combate. ¡Inténtalo otra vez!', ironUp: '¡Horca de hierro: doble daño!',
     gDump: 'Lo que llevas ya no cabe en el puesto: vacía la mochila con el botón de arriba',
     rogueMode: 'Desafío roguelite', rogueTag: 'Cartas de mejora', cardTitle: 'Elige una carta', cardSub: 'Se queda contigo toda la partida', cardPact: 'Pacto', cardBuff: 'Mejora', cardsOwned: 'Cartas', shieldUp: '¡Armadura de paja!', vampUp: '¡Comelobos! +1 corazón', recTabChal: 'Desafío', recTabRogue: 'Roguelite',
-    cards: {corazon: ['Corazón extra', '+1 corazón máximo y te cura uno'], afilada: ['Horca afilada', '+1 de daño con la horca'], rapida: ['Golpe veloz', 'Golpeas un 30 % más rápido'], ligera: ['Botas aladas', 'Corres un 15 % más rápido'], mochila: ['Bolsillos extra', '+6 de capacidad en la mochila'],
+    rarity: {c: 'Común', r: 'Rara', l: 'Legendaria', p: 'Pacto'}, fams: {caza: 'Caza', cosecha: 'Cosecha', defensa: 'Defensa', comercio: 'Comercio'}, famAll: 'Todas las familias', bonusNew: '¡bonus!',
+    famUp: (f, l) => '¡Bonus de ' + f + (l > 1 ? ' nivel 2' : '') + ' activado!', oakUp: 'Corazón de roble: +1', deckTitle: 'Tus cartas', deckBack: 'Seguir jugando',
+    famBonus: {caza: ['+1 de daño con la horca', 'Golpeas un 25 % más rápido y cada lobo da +10'], cosecha: ['Cultivos un 25 % más rápidos y +4 de mochila', 'Corres un 15 % más y los cultivos crecen otro 25 %'], defensa: ['+1 corazón máximo', 'Armadura: bloquea un golpe cada 30 s'], comercio: ['Vendes un 20 % más caro y los impuestos bajan un 20 %', '+60 monedas cada minuto']},
+    cards: {alfa: ['Aullido del alfa', 'Las manadas traen un lobo menos y cada lobo da +20 monedas'], eterna: ['Cosecha eterna', 'Los cultivos crecen un 60 % más rápido y +10 de mochila'], espinas: ['Valla de espinos', 'El lobo que te muerde sale despedido y tarda 4 s en volver'], roble: ['Corazón de roble', '+2 corazones máximos y recuperas 1 cada 90 s'], oro: ['Lluvia de oro', 'Vendes el doble y cada inclemencia te da 100 monedas'], trebol: ['Trébol de cuatro hojas', 'Cuenta para las 4 familias'],
+      corazon: ['Corazón extra', '+1 corazón máximo y te cura uno'], afilada: ['Horca afilada', '+1 de daño con la horca'], rapida: ['Golpe veloz', 'Golpeas un 30 % más rápido'], ligera: ['Botas aladas', 'Corres un 15 % más rápido'], mochila: ['Bolsillos extra', '+6 de capacidad en la mochila'],
       apetito: ['Buen apetito', 'Puedes volver a comer a los 10 s (en vez de 20)'], precios: ['Mercado alegre', 'Lo que vendes en el puesto vale un 25 % más'], cazador: ['Cazarrecompensas', 'Cada lobo da 15 monedas (en vez de 5)'], abono: ['Abono mágico', 'Los cultivos crecen un 25 % más rápido'],
       vecinos: ['Vecinos generosos', 'Los encargos pagan un 50 % más'], amigo: ['Amigo del alcalde', 'Los impuestos bajan un 40 %'], suerte: ['Buen tiempo', 'Sequías, lluvias, tormentas y demás duran un 30 % menos'], escudo: ['Armadura de paja', 'Bloquea un golpe cada 60 s'], vampiro: ['Comelobos', 'Cada 8 lobos derrotados recuperas 1 corazón'], bolsa: ['Bolsa de monedas', '+250 monedas ahora mismo'],
       cristal: ['Horca de cristal', '+2 de daño, pero −1 corazón máximo'], lobo: ['Pacto del lobo', 'Vendes un 50 % más caro, pero cada manada trae un lobo más'], prisa: ['Prisa', 'Corres un 25 % más, pero los cultivos crecen un 15 % más lento'], avaricia: ['Avaricia', '+400 monedas ahora, pero los impuestos suben un 50 %']},
@@ -389,7 +431,11 @@ const TXT = {
     aHail: 'Hail is coming: dodge the shadows', gHail: s => 'Hail: dodge the falling shadows (' + s + ')', deadHail: 'The hail knocked you out. Try again!', ironUp: 'Iron pitchfork: double damage!',
     gDump: 'What you carry no longer fits at the stand: empty your backpack with the button at the top',
     rogueMode: 'Roguelite challenge', rogueTag: 'Upgrade cards', cardTitle: 'Pick a card', cardSub: 'It stays with you for the whole run', cardPact: 'Pact', cardBuff: 'Upgrade', cardsOwned: 'Cards', shieldUp: 'Straw armour!', vampUp: 'Wolf eater! +1 heart', recTabChal: 'Challenge', recTabRogue: 'Roguelite',
-    cards: {corazon: ['Extra heart', '+1 max heart and heals one'], afilada: ['Sharp pitchfork', '+1 pitchfork damage'], rapida: ['Quick strike', 'You hit 30% faster'], ligera: ['Winged boots', 'You run 15% faster'], mochila: ['Extra pockets', '+6 backpack capacity'],
+    rarity: {c: 'Common', r: 'Rare', l: 'Legendary', p: 'Pact'}, fams: {caza: 'Hunting', cosecha: 'Harvest', defensa: 'Defence', comercio: 'Trade'}, famAll: 'All families', bonusNew: 'bonus!',
+    famUp: (f, l) => f + ' bonus' + (l > 1 ? ' level 2' : '') + ' unlocked!', oakUp: 'Oak heart: +1', deckTitle: 'Your cards', deckBack: 'Keep playing',
+    famBonus: {caza: ['+1 pitchfork damage', 'You hit 25% faster and each wolf gives +10'], cosecha: ['Crops grow 25% faster and +4 backpack', 'You run 15% faster and crops grow another 25%'], defensa: ['+1 max heart', 'Armour: blocks one hit every 30 s'], comercio: ['You sell 20% dearer and taxes drop 20%', '+60 coins every minute']},
+    cards: {alfa: ['Alpha howl', 'Packs bring one wolf fewer and each wolf gives +20 coins'], eterna: ['Endless harvest', 'Crops grow 60% faster and +10 backpack'], espinas: ['Thorn fence', 'A wolf that bites you is flung away and takes 4 s to come back'], roble: ['Oak heart', '+2 max hearts and you heal 1 every 90 s'], oro: ['Golden rain', 'You sell for double and each bad-weather spell gives 100 coins'], trebol: ['Four-leaf clover', 'Counts for all 4 families'],
+      corazon: ['Extra heart', '+1 max heart and heals one'], afilada: ['Sharp pitchfork', '+1 pitchfork damage'], rapida: ['Quick strike', 'You hit 30% faster'], ligera: ['Winged boots', 'You run 15% faster'], mochila: ['Extra pockets', '+6 backpack capacity'],
       apetito: ['Big appetite', 'You can eat again after 10 s (instead of 20)'], precios: ['Happy market', 'Everything sold at the stand is worth 25% more'], cazador: ['Bounty hunter', 'Each wolf gives 15 coins (instead of 5)'], abono: ['Magic fertiliser', 'Crops grow 25% faster'],
       vecinos: ['Generous neighbours', 'Requests pay 50% more'], amigo: ['Mayor’s friend', 'Taxes are 40% lower'], suerte: ['Fair weather', 'Droughts, rain, storms and so on last 30% less'], escudo: ['Straw armour', 'Blocks one hit every 60 s'], vampiro: ['Wolf eater', 'Every 8 wolves defeated heals 1 heart'], bolsa: ['Bag of coins', '+250 coins right now'],
       cristal: ['Glass pitchfork', '+2 damage, but −1 max heart'], lobo: ['Wolf pact', 'You sell 50% dearer, but each pack brings one more wolf'], prisa: ['Hurry', 'You run 25% faster, but crops grow 15% slower'], avaricia: ['Greed', '+400 coins now, but taxes go up 50%']},
@@ -431,8 +477,8 @@ const wolfHp = () => S.ev.wave >= 1 ? 3 : 2, nBlack = () => S.ct > 2400 ? 2 : S.
 const bossBusy = T => { const nb = BOSS_T[S.ev.boss || 0]; return !!S.ev.night || !!bear || wolves.some(w => (w.alpha || w.big) && w.st !== 'dead' && w.st !== 'flee') || (nb !== undefined && nb - T < 75) };
 const wolvesOn = () => bearOn() || wolves.some(w => w.st !== 'dead' && w.st !== 'flee') || boars.some(b => b.st !== 'dead' && b.st !== 'flee');
 const lv = k => (S.lv && S.lv[k]) || 0;
-const capacity = () => (done('mochila') ? 16 + 4 * lv('mochila') : 8) + 6 * cardN('mochila');
-const speed = () => (done('botas') ? 300 + 20 * lv('velocidad') : 215) * (1 + .15 * cardN('ligera') + .25 * cardN('prisa'));
+const capacity = () => (done('mochila') ? 16 + 4 * lv('mochila') : 8) + 6 * cardN('mochila') + 10 * cardN('eterna') + (famLv('cosecha') >= 1 ? 4 : 0);
+const speed = () => (done('botas') ? 300 + 20 * lv('velocidad') : 215) * (1 + .15 * cardN('ligera') + .25 * cardN('prisa') + (famLv('cosecha') >= 2 ? .15 : 0));
 const shelfMax = () => 20 + 10 * lv('puesto');
 const growMul = () => 1 - .15 * lv('cultivos');
 function upgradePads() {
@@ -562,7 +608,7 @@ function update(dt) {
     if (CH() && t.bug) { if (dist(P.x, P.y, t.x, t.y) < 36) cleanBug(t, true); continue }
     if (t.g < 1) {
       const wm = frosty() ? (t.cov ? .5 : 0) : drought() ? (t.wet ? 1.5 : .15) : raining() ? 1.25 : 1;
-      t.g = Math.min(1, t.g + dt / (GROW[t.f.type] * growMul()) * wm * sk(4) * (CH() && done('colmenas') ? 1.15 : 1) * (1 + .25 * cardN('abono') - .15 * cardN('prisa')));
+      t.g = Math.min(1, t.g + dt / (GROW[t.f.type] * growMul()) * wm * sk(4) * (CH() && done('colmenas') ? 1.15 : 1) * (1 + .25 * cardN('abono') - .15 * cardN('prisa') + .6 * cardN('eterna') + .25 * famLv('cosecha')));
       if (frosty() && !t.cov) {
         if (dist(P.x, P.y, t.x, t.y) < 40) { t.cov = true; t.frz = 0; snd('cov', 500, .06, 'triangle', .04, .8) }
         else if ((t.frz = (t.frz || 0) + dt) > 15) { t.g = 0; t.frz = 0; S.frozen = (S.frozen || 0) + 1; if (!floats.some(o => o.txt === tr('frozen') && dist(o.x, o.y, t.x, t.y - 20) < 150)) float(tr('frozen'), t.x, t.y - 20, '#cfeaff') }
@@ -898,23 +944,63 @@ function updCards(T) {
   const E = S.ev; if (E.cardT === undefined) E.cardT = 120;
   if (S.offer || T < E.cardT) return;
   if (wolves.some(w => w.st !== 'dead' && w.st !== 'flee') || bear || boars.length || E.night || swarms.length || taxman) return;
-  E.cardT += 300; offerCards();
+  E.cardT = Math.max(E.cardT + 300, T + 120); offerCards();
+}
+function updCardTimers(dt) {
+  if (cardN('roble') && S.hp < hpMax() && (S.rbT = (S.rbT || 0) + dt) >= 90) { S.rbT = 0; S.hp++; float(tr('oakUp'), P.x, P.y - 110, '#b8f0a0'); updHud() }
+  if (famLv('comercio') >= 2 && (S.inT = (S.inT || 0) + dt) >= 60) { S.inT = 0; S.money += 60; S.earned = (S.earned || 0) + 60; float('+60', P.x, P.y - 100, '#ffe58a'); updHud() }
 }
 function offerCards() {
-  const ok = Object.keys(CARDS).filter(id => cardN(id) < CARDS[id].max && !(id === 'cristal' && hpMax() <= 2) && !(id === 'amigo' && cardN('avaricia') && false));
-  const pick = [], pool = ok.slice();
-  while (pick.length < 3 && pool.length) {
-    const pacts = pool.filter(id => CARDS[id].pact), buffs = pool.filter(id => !CARDS[id].pact);
-    const from = (pick.some(id => CARDS[id].pact) || !pacts.length || Math.random() > .3) && buffs.length ? buffs : pacts;
-    const id = from[Math.random() * from.length | 0]; pick.push(id); pool.splice(pool.indexOf(id), 1);
+  const T = S.ct, pool = Object.keys(CARDS).filter(id => cardN(id) < CARDS[id].max && !(id === 'cristal' && hpMax() <= 2) && !(CARDS[id].r === 'l' && T < 700)), pick = [];
+  const of = r => pool.filter(id => CARDS[id].r === r && !pick.includes(id));
+  for (let k = 0; k < 3; k++) {
+    let r = Math.random(), want = r < .1 ? 'l' : r < .4 ? 'r' : 'c';
+    if (!pick.some(id => CARDS[id].pact) && Math.random() < .25) want = 'p';
+    const order = {l: ['l', 'r', 'c'], r: ['r', 'c', 'l'], c: ['c', 'r', 'l'], p: ['p', 'c', 'r']}[want];
+    const from = order.map(of).find(a => a.length); if (!from) break;
+    pick.push(from[Math.random() * from.length | 0]);
   }
   S.offer = pick; saveLS(); showCards();
 }
+// the row of cards at the bottom of the screen; tap it to see every card and family bonus
+let deckKey = '';
+function drawDeck(force) {
+  const el = document.getElementById('deck'), cards = RG() && S && S.cards ? S.cards : [], key = mode + cards.join();
+  if (!el || typeof el.append !== 'function') return;
+  el.hidden = !cards.length || !RG(); if (!force && key === deckKey) return; deckKey = key; el.textContent = '';
+  if (!cards.length) return;
+  const fr = document.createElement('div'); fr.className = 'famRow';
+  FAMS.forEach(fm => { const n = famN(fm); if (!n) return; const c = document.createElement('span'); c.className = 'famChip' + (n >= 3 ? ' on' : ''); c.style.background = FAM_COL[fm]; c.textContent = tr('fams')[fm] + ' ' + n + (n >= 5 ? ' ★★' : n >= 3 ? ' ★' : ''); fr.append(c) });
+  const cr = document.createElement('div'), cnt = {}; cr.className = 'miniRow';
+  cards.forEach(id => cnt[id] = (cnt[id] || 0) + 1);
+  Object.keys(cnt).forEach(id => { const m = document.createElement('span'), cv = document.createElement('canvas'); m.className = 'mini r-' + CARDS[id].r; cardIcon(cv, id); m.append(cv); if (cnt[id] > 1) { const x = document.createElement('i'); x.textContent = '×' + cnt[id]; m.append(x) } cr.append(m) });
+  el.append(fr, cr);
+}
+function openDeck() {
+  if (!S.cards || !S.cards.length) return;
+  playing = false; joy = null; for (const k in keys) keys[k] = false; document.body.classList.add('inmenu');
+  const box = document.getElementById('deckList'); box.textContent = '';
+  FAMS.forEach(fm => {
+    const n = famN(fm), d = document.createElement('div'); d.className = 'famInfo'; d.style.borderColor = FAM_COL[fm];
+    const h = document.createElement('b'); h.textContent = tr('fams')[fm] + ' · ' + n; h.style.color = FAM_COL[fm]; d.append(h);
+    tr('famBonus')[fm].forEach((t, i) => { const p = document.createElement('small'); p.textContent = (i ? '5' : '3') + ': ' + t; if (famLv(fm) > i) p.className = 'on'; d.append(p) });
+    box.append(d);
+  });
+  const cnt = {}; S.cards.forEach(id => cnt[id] = (cnt[id] || 0) + 1);
+  Object.keys(cnt).forEach(id => {
+    const row = document.createElement('div'), cv = document.createElement('canvas'), t = document.createElement('div'), b = document.createElement('b'), p = document.createElement('small');
+    row.className = 'deckCard r-' + CARDS[id].r; cardIcon(cv, id); b.textContent = tr('cards')[id][0] + (cnt[id] > 1 ? ' ×' + cnt[id] : '') + ' · ' + tr('rarity')[CARDS[id].r]; p.textContent = tr('cards')[id][1];
+    t.append(b, p); row.append(cv, t); box.append(row);
+  });
+  document.getElementById('deckV').hidden = false;
+}
+function closeDeck() { document.getElementById('deckV').hidden = true; document.body.classList.remove('inmenu'); if (S && !S.dead && !S.offer) playing = true; else if (S.offer) showCards() }
 function cardIcon(cv, id) {
   const old = ctx, c2 = cv.getContext('2d'); cv.width = 128; cv.height = 128; c2.setTransform(3.2, 0, 0, 3.2, 64, 70); ctx = c2;
   const k = CARDS[id].icon;
-  try { if (k === 'heart') { ctx.fillStyle = '#e5484d'; ctx.beginPath(); ctx.moveTo(0, 10); ctx.bezierCurveTo(-14, 0, -10, -12, 0, -5); ctx.bezierCurveTo(10, -12, 14, 0, 0, 10); ctx.fill(); ctx.fillStyle = '#fff'; circ(-4, -4, 2) }
-    else if (['wolf', 'alpha', 'big', 'tax', 'w_sun', 'order'].includes(k)) thrIcon(k, 0, 0); else drawItem(k, 0, 0, 1) } finally { ctx = old }
+  try { if (id === 'trebol') { ctx.fillStyle = '#3f9b3a'; for (let a = 0; a < 4; a++) { const an = a * Math.PI / 2 + Math.PI / 4; circ(Math.cos(an) * 6, Math.sin(an) * 6 - 2, 6) } ctx.strokeStyle = '#2c6b28'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(3, 8, 7, 12); ctx.stroke() }
+    else if (k === 'heart') { ctx.fillStyle = id === 'roble' ? '#5f9e3a' : '#e5484d'; ctx.beginPath(); ctx.moveTo(0, 10); ctx.bezierCurveTo(-14, 0, -10, -12, 0, -5); ctx.bezierCurveTo(10, -12, 14, 0, 0, 10); ctx.fill(); ctx.fillStyle = '#fff'; circ(-4, -4, 2) }
+    else if (['wolf', 'alpha', 'big', 'tax', 'w_sun', 'order', 'boar'].includes(k)) thrIcon(k, 0, 0); else drawItem(k, 0, 0, 1) } finally { ctx = old }
 }
 function showCards() {
   if (!S.offer) return;
@@ -922,28 +1008,33 @@ function showCards() {
   const row = document.getElementById('cardRow'); row.textContent = '';
   S.offer.forEach((id, i) => {
     const [name, desc] = tr('cards')[id], b = document.createElement('button'), cv = document.createElement('canvas'), tag = document.createElement('span'), h = document.createElement('b'), p = document.createElement('small'), n = cardN(id);
-    b.className = 'pick' + (CARDS[id].pact ? ' pact' : ''); tag.className = 'tag'; tag.textContent = tr(CARDS[id].pact ? 'cardPact' : 'cardBuff') + (n ? ' · ' + (n + 1) + '/' + CARDS[id].max : '');
-    h.textContent = name; p.textContent = desc; cardIcon(cv, id); b.append(tag, cv, h, p);
+    const C = CARDS[id], fam = document.createElement('span');
+    b.className = 'pick r-' + C.r + (C.pact ? ' pact' : ''); tag.className = 'tag'; tag.textContent = tr('rarity')[C.r] + (n ? ' · ' + (n + 1) + '/' + C.max : '');
+    fam.className = 'fam';
+    if (C.f) { const now = famN(C.f) + 1, hit = now === 3 || now === 5; fam.style.background = FAM_COL[C.f]; fam.textContent = tr('fams')[C.f] + ' ' + now + (now < 3 ? '/3' : now < 5 ? '/5' : '') + (hit ? ' · ' + tr('bonusNew') : ''); if (hit) fam.classList.add('hit') }
+    else { fam.style.background = '#8a6bbf'; fam.textContent = tr('famAll') }
+    h.textContent = name; p.textContent = desc; cardIcon(cv, id); b.append(tag, cv, h, p, fam);
     b.addEventListener('click', () => pickCard(i)); row.append(b);
   });
   document.getElementById('cards').hidden = false;
 }
 function pickCard(i) {
   if (!S.offer) return;
-  const id = S.offer[i]; S.offer = null; (S.cards = S.cards || []).push(id);
-  if (id === 'corazon') S.hp = Math.min(hpMax(), S.hp + 1);
-  if (id === 'cristal') S.hp = Math.min(S.hp, hpMax());
+  const id = S.offer[i], m0 = hpMax(); S.offer = null; (S.cards = S.cards || []).push(id);
+  S.hp = Math.min(hpMax(), S.hp + Math.max(0, hpMax() - m0)); // new max hearts come filled
   if (id === 'bolsa') S.money += 250;
   if (id === 'avaricia') S.money += 400;
   document.getElementById('cards').hidden = true; document.body.classList.remove('inmenu');
-  if (!S.dead) { playing = true; float(tr('cards')[id][0], P.x, P.y - 100, CARDS[id].pact ? '#ffb3b3' : '#ffe58a'); fanfare() }
-  updHud(); saveLS();
+  if (!S.dead) { playing = true; float(tr('cards')[id][0], P.x, P.y - 100, CARDS[id].pact ? '#ffb3b3' : '#ffe58a'); fanfare()
+    const up = (CARDS[id].f ? [CARDS[id].f] : FAMS).find(fm => famN(fm) === 3 || famN(fm) === 5); if (up) setTimeout(() => { if (playing) showAlert(tr('famUp')(tr('fams')[up], famLv(up)), 'sun') }, 900) }
+  updHud(); saveLS(); drawDeck(true);
 }
 function hurtPlayer(w, cause = 'wolf') {
   if ((P.inv > 0 && cause !== 'tax') || S.dead) return;
-  if (cause !== 'tax' && cardN('escudo') && !(S.shT > 0)) { S.shT = 60; P.inv = 1.2; float(tr('shieldUp'), P.x, P.y - 90, '#ffe58a'); snd('block', 500, .12, 'triangle', .06, 1.4); return }
+  if (cause !== 'tax' && (cardN('escudo') || famLv('defensa') >= 2) && !(S.shT > 0)) { S.shT = famLv('defensa') >= 2 ? 30 : 60; P.inv = 1.2; float(tr('shieldUp'), P.x, P.y - 90, '#ffe58a'); snd('block', 500, .12, 'triangle', .06, 1.4); return }
   S.hp--; S.regT = 0; P.inv = 1.8; P.hurt = .45; S.cause = cause; if (cause === 'wolf' || cause === 'boar') P.calm = wolves.some(o => o.big && o.st !== 'dead' && o.st !== 'flee') ? 1.2 : 2.5; // shorter break during the big wolf's fight // after a bite no wolf bites for 3 s
   if (w) { const a = Math.atan2(P.y - w.y, P.x - w.x); P.kb = {x: Math.cos(a) * 90, y: Math.sin(a) * 90} }
+  if (w && cause === 'wolf' && cardN('espinas') && !w.alpha && !w.big) { const a = Math.atan2(w.y - P.y, w.x - P.x); w.x += Math.cos(a) * 90; w.y += Math.sin(a) * 90; collide(w, 14); w.st = 'hunt'; w.cd = Math.max(w.cd || 0, 4); w.hit = .3 }
   if (cause === 'wolf') for (const o of wolves) if (o !== w && !o.alpha && o.st !== 'dead' && o.st !== 'flee' && dist(o.x, o.y, P.x, P.y) < 120) { const b = Math.atan2(o.y - P.y, o.x - P.x); o.x += Math.cos(b) * 55; o.y += Math.sin(b) * 55; collide(o, 14); if (o.st === 'lunge') o.st = 'hunt'; o.cd = Math.max(o.cd, 1.9) }
   float(tr('ouch'), P.x, P.y - 80, '#ffb3b3'); snd('hurt', 220, .25, 'square', .07, .5); updHud();
   if (S.hp <= 0) die();
@@ -974,7 +1065,7 @@ function updWolf(w, dt) {
 }
 function updChallenge(dt) {
   S.ct += dt; const T = S.ct, E = S.ev; if (P.calm > 0) P.calm -= dt; if (S.shT > 0) S.shT -= dt;
-  if (RG()) updCards(T);
+  if (RG()) { updCards(T); updCardTimers(dt) }
   // wolves: first pack at 3:00, then bigger packs every 2-3 minutes
   if (!E.wW && T > E.wolfT - 8 && foggy() && !done('farolillos') && !(dog && dog.st !== 'ko')) E.wW = 1; // in the fog the pack comes without warning
   if (!E.wW && T > E.wolfT - 8 && dog && dog.st !== 'ko') { float(tr('bark'), dog.x, dog.y - 50, '#fff'); snd('bark', 300, .12, 'square', .07, .5); setTimeout(() => snd('bark', 280, .12, 'square', .07, .5), 220) }
@@ -985,7 +1076,7 @@ function updChallenge(dt) {
   if (bear) E.lastBoar = T;
   if (bossBusy(T)) E.lastBossT = T;
   if (T >= E.wolfT && (T - (E.lastBoar ?? -99) < 30 || T - (E.lastBossT ?? -99) < 25)) E.wolfT = T + 5;
-  if (T >= E.wolfT) { const big = !E.big && T >= 420; spawnWolves((big ? 5 : Math.min(T > 2400 ? 5 : 4, E.wave ? 3 + Math.floor((E.wave - 1) / 4) : 2)) + cardN('lobo'), wolfHp(), big ? 0 : nBlack()); if (big) spawnBig(); E.wave++; E.wolfT = T + (rnd(130, 170) - Math.min(30, E.wave * 3)) * sk(3); E.wW = 0 }
+  if (T >= E.wolfT) { const big = !E.big && T >= 420; spawnWolves((big ? 5 : Math.min(T > 2400 ? 5 : 4, E.wave ? 3 + Math.floor((E.wave - 1) / 4) : 2)) + cardN('lobo') - (big ? 0 : cardN('alfa')), wolfHp(), big ? 0 : nBlack()); if (big) spawnBig(); E.wave++; E.wolfT = T + (rnd(130, 170) - Math.min(30, E.wave * 3)) * sk(3); E.wW = 0 }
   // season change (announced a few seconds late so it does not hide the tax collector)
   const sea = seasonAt(Math.max(0, T - 4));
   if (sea !== (E.sea || 0)) { E.sea = sea; showAlert(tr('aSeason')[sea], 'sun'); fanfare(); updClock(true); const wg = WAGE * ['pastor', 'apicultor'].filter(done).length; if (wg) { const p = Math.min(S.money, wg); S.money -= p; S.wagesPaid = (S.wagesPaid || 0) + p; updHud(); setTimeout(() => { if (playing) float(tr('wages')(wg), P.x, P.y - 110, '#ffd0a0') }, 1500) } }
@@ -1011,7 +1102,7 @@ function updChallenge(dt) {
   if (!E.cur) {
     if (T > E.wthT - 30 && Math.abs(E.wthT - E.wolfT) < 25) E.wthT = E.wolfT + 30;
     if (!E.tW && T > E.wthT - 8) { E.tW = 1; showAlert(tr({sun: 'aSun', rain: 'aRain', storm: 'aStorm', frost: 'aFrost', hail: 'aHail', wind: 'aWind', fog: 'aFog'}[E.wthK]), E.wthK === 'sun' ? 'sun' : 'blue') }
-    if (T >= E.wthT) { const n = E.storms; E.cur = {k: E.wthK, end: T + (E.wthK === 'sun' ? Math.min(70, 40 + n * 5) + (season() === 1 ? 15 : 0) : E.wthK === 'hail' ? Math.min(40, 25 + n * 2) : Math.min(55, 35 + n * 4))}; E.cur.wd = Math.random() < .5 ? 1 : -1; if (cardN('suerte')) E.cur.end = T + (E.cur.end - T) * .7; if (E.cur.k === 'storm' || E.cur.k === 'wind') upsetHives(true); if (T >= 1800 || (!E.c1 && T >= 330 && T <= 600) || (T > 600 && Math.random() < .35)) { E.c1 = 1; combo(E.cur.k, T) } }
+    if (T >= E.wthT) { const n = E.storms; E.cur = {k: E.wthK, end: T + (E.wthK === 'sun' ? Math.min(70, 40 + n * 5) + (season() === 1 ? 15 : 0) : E.wthK === 'hail' ? Math.min(40, 25 + n * 2) : Math.min(55, 35 + n * 4))}; E.cur.wd = Math.random() < .5 ? 1 : -1; if (cardN('suerte')) E.cur.end = T + (E.cur.end - T) * .7; if (cardN('oro')) { S.money += 100; S.earned = (S.earned || 0) + 100; float('+100', P.x, P.y - 100, '#ffe58a'); updHud() } if (E.cur.k === 'storm' || E.cur.k === 'wind') upsetHives(true); if (T >= 1800 || (!E.c1 && T >= 330 && T <= 600) || (T > 600 && Math.random() < .35)) { E.c1 = 1; combo(E.cur.k, T) } }
   } else if (T >= E.cur.end) {
     if (E.cur.k === 'sun') tiles.forEach(t => t.wet = false);
     if (E.cur.k === 'frost') tiles.forEach(t => { t.cov = false; t.frz = 0 });
@@ -1280,7 +1371,7 @@ function updTax(dt, T) {
   // the collector waits until a boss is over (they share the 20:00, 35:00 and 50:00 marks)
   if (!taxman && T >= E.taxT && bossBusy(T)) E.taxT = T + 5;
   if (!taxman && T >= E.taxT) {
-    const amt = Math.round((E.taxN ? Math.min(400, 40 + 40 * E.taxN) : 120) * (1 - .4 * cardN('amigo')) * (1 + .5 * cardN('avaricia'))); E.taxN++; E.taxT = 600 + 300 * E.taxN;
+    const amt = Math.round((E.taxN ? Math.min(400, 40 + 40 * E.taxN) : 120) * (1 - .4 * cardN('amigo')) * (1 + .5 * cardN('avaricia')) * (famLv('comercio') >= 1 ? .8 : 1)); E.taxN++; E.taxT = 600 + 300 * E.taxN;
     taxman = {x: -40, y: 95, amt, st: 'in', t: 20, dir: 1, moving: true, wp: [{x: TAXSPOT.x, y: 95}, TAXSPOT]};
     showAlert(tr('aTax')(amt), 'sun');
   }
@@ -1519,7 +1610,7 @@ function updClock(force) {
   const sk2 = (CH() ? season() : -1) + tr('seasons')[0];
   if (force || seaEl.dataset.k !== sk2) { const k = CH() ? season() : -1; seaEl.dataset.k = sk2; seaEl.hidden = k < 0; if (k >= 0) { seaEl.textContent = tr('seasons')[k]; seaEl.style.background = SEA_C[k] } }
   const t = Math.floor(CH() ? S.ct || 0 : (done('feria') ? S.endT : S.playT) || 0), v = (t >= 3600 ? Math.floor(t / 3600) + ':' + String(Math.floor(t / 60) % 60).padStart(2, '0') : Math.floor(t / 60)) + ':' + String(t % 60).padStart(2, '0'); if (clockEl.textContent !== v) clockEl.textContent = v }
-function updHud() { mEl.textContent = S.money; hpEl.hidden = !CH(); if (CH() && hpEl.children && hpEl.children.length) { const mx = hpMax(); while (hpEl.children.length < mx) hpEl.append(hpEl.children[0].cloneNode(true)); while (hpEl.children.length > mx) hpEl.lastElementChild.remove() } if (CH()) [...hpEl.children].forEach((h, i) => h.classList.toggle('off', i >= S.hp)) }
+function updHud() { drawDeck(); mEl.textContent = S.money; hpEl.hidden = !CH(); if (CH() && hpEl.children && hpEl.children.length) { const mx = hpMax(); while (hpEl.children.length < mx) hpEl.append(hpEl.children[0].cloneNode(true)); while (hpEl.children.length > mx) hpEl.lastElementChild.remove() } if (CH()) [...hpEl.children].forEach((h, i) => h.classList.toggle('off', i >= S.hp)) }
 function updGoal() {
   const dEl = document.getElementById('dump'), noDump = !S.stack.length; if (dEl.hidden !== noDump) dEl.hidden = noDump;
   const nextPad = pads().find(p => !done(p.id)), cap = capacity();
@@ -2485,6 +2576,9 @@ function dumpStack() {
 }
 document.getElementById('dump').addEventListener('click', e => { e.stopPropagation(); dumpStack() });
 document.getElementById('dump').addEventListener('pointerdown', e => e.stopPropagation());
+document.getElementById('deck').addEventListener('pointerdown', e => e.stopPropagation());
+document.getElementById('deck').addEventListener('click', openDeck);
+document.getElementById('deckBack').addEventListener('click', closeDeck);
 addEventListener('keydown', e => { if ((e.key === 'q' || e.key === 'Q') && playing) dumpStack() });
 document.getElementById('recBtn').addEventListener('click', () => openRecords('intro'));
 document.getElementById('deadRec').addEventListener('click', () => openRecords('dead'));
