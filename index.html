@@ -246,6 +246,7 @@ const TXT = {
     aBoar: '¡Un jabalí ha entrado en la granja!', gBoar: '¡Jabalí! Esquiva su embestida y golpéalo', deadBoar: 'El jabalí te ha arrollado. ¡Inténtalo otra vez!', deadBear: 'El oso te ha derribado. ¡Inténtalo otra vez!',
     seasons: ['Primavera', 'Verano', 'Otoño', 'Invierno'], aSeason: ['', '¡Llega el verano! Más sequías y cuervos', '¡Llega el otoño! Más tormentas, jabalíes y plagas', '¡Llega el invierno! Heladas, cultivos lentos y más lobos'],
     aOrder: (n, c, p) => '¡' + n + ' te hace un encargo: ' + c + ' ' + p + '!', gOrder: (c, p, s) => 'Encargo: lleva ' + c + ' ' + p + ' al vecino (' + s + ')', orderOk: r => '¡Encargo cumplido! +' + r, orderUp: u => '¡Encargo cumplido! Mejora gratis: ' + u, orderFail: 'El vecino se ha ido sin su encargo', stOrders: 'Encargos cumplidos',
+    aCombo: {crows: '¡Doble problema! Además vienen cuervos', bugs: '¡Doble problema! Además llega una plaga', coon: '¡Doble problema! Además ronda el mapache', boar: '¡Doble problema! Además entra un jabalí'},
     up_ayudantes: 'Ayudantes', yum: n => '¡Ñam! +' + n, gEat: 'Pasa por el puesto para comer y curarte', gEatNo: 'Sin comida en el puesto: vende zanahorias, huevos o queso para curarte',
     aAlpha: '¡Aullidos en el bosque… viene el lobo alfa!', gAlpha: '¡Lobo alfa! Apártate cuando se agache y golpéalo', alphaWin: '¡Has vencido al lobo alfa! +100',
     aNight: '¡Cae la noche de tormenta! Aguanta hasta el amanecer', gNight: s => 'Noche de tormenta: aguanta (' + s + ')', nightWin: '¡Amanece! Has sobrevivido a la noche +150',
@@ -292,6 +293,7 @@ const TXT = {
     aBoar: 'A wild boar got into the farm!', gBoar: 'Boar! Dodge its charge and hit it', deadBoar: 'The boar ran you over. Try again!', deadBear: 'The bear knocked you down. Try again!',
     seasons: ['Spring', 'Summer', 'Autumn', 'Winter'], aSeason: ['', 'Summer is here! More droughts and crows', 'Autumn is here! More storms, boars and pests', 'Winter is here! Frost, slow crops and more wolves'],
     aOrder: (n, c, p) => n + ' has a request: ' + c + ' ' + p + '!', gOrder: (c, p, s) => 'Request: bring ' + c + ' ' + p + ' to the neighbour (' + s + ')', orderOk: r => 'Request done! +' + r, orderUp: u => 'Request done! Free upgrade: ' + u, orderFail: 'The neighbour left without their order', stOrders: 'Requests done',
+    aCombo: {crows: 'Double trouble! Crows are coming too', bugs: 'Double trouble! Pests are coming too', coon: 'Double trouble! The raccoon is around too', boar: 'Double trouble! A boar is coming too'},
     up_ayudantes: 'Helpers', yum: n => 'Yum! +' + n, gEat: 'Visit the stand to eat and heal', gEatNo: 'No food at the stand: sell carrots, eggs or cheese to heal',
     aAlpha: 'Howls in the woods… the alpha wolf is coming!', gAlpha: 'Alpha wolf! Step away when it crouches and hit it', alphaWin: 'You beat the alpha wolf! +100',
     aNight: 'A stormy night falls! Hold on until dawn', gNight: s => 'Stormy night: hold on (' + s + ')', nightWin: 'Dawn! You survived the night +150',
@@ -842,7 +844,7 @@ function updChallenge(dt) {
   if (!E.cur) {
     if (T > E.wthT - 30 && Math.abs(E.wthT - E.wolfT) < 25) E.wthT = E.wolfT + 30;
     if (!E.tW && T > E.wthT - 8) { E.tW = 1; showAlert(tr({sun: 'aSun', rain: 'aRain', storm: 'aStorm', frost: 'aFrost', hail: 'aHail'}[E.wthK]), E.wthK === 'sun' ? 'sun' : 'blue') }
-    if (T >= E.wthT) { const n = E.storms; E.cur = {k: E.wthK, end: T + (E.wthK === 'sun' ? Math.min(70, 40 + n * 5) + (season() === 1 ? 15 : 0) : E.wthK === 'hail' ? Math.min(40, 25 + n * 2) : Math.min(55, 35 + n * 4))} }
+    if (T >= E.wthT) { const n = E.storms; E.cur = {k: E.wthK, end: T + (E.wthK === 'sun' ? Math.min(70, 40 + n * 5) + (season() === 1 ? 15 : 0) : E.wthK === 'hail' ? Math.min(40, 25 + n * 2) : Math.min(55, 35 + n * 4))}; if (T >= 1800) combo(E.cur.k, T) }
   } else if (T >= E.cur.end) {
     if (E.cur.k === 'sun') tiles.forEach(t => t.wet = false);
     if (E.cur.k === 'frost') tiles.forEach(t => { t.cov = false; t.frz = 0 });
@@ -885,6 +887,17 @@ function updChallenge(dt) {
   }
 }
 // crows: land on ripe crops and eat them; walking near scares them; a scarecrow keeps them away
+// from 30:00 every change of weather brings a second threat with it
+function combo(k, T) {
+  const E = S.ev, boarOk = !bossBusy(T) && !wolvesOn() && !boars.length && T - (E.lastWolf ?? -99) >= 30 && E.wolfT - T > 60;
+  let c = {sun: 'crows', rain: 'bugs', storm: 'coon', frost: 'boar', hail: 'crows'}[k];
+  if (c === 'crows' && done('espantapajaros')) c = k === 'hail' ? 'coon' : 'bugs';
+  if (c === 'coon' && (coon || (S.coins < 8 && !(done('hipica') && S.hcoins >= 8)))) c = 'bugs';
+  if (c === 'boar' && !boarOk) c = 'bugs';
+  if (c === 'crows') E.crowT = T + 3; else if (c === 'coon') E.coonT = T + 3; else if (c === 'boar') { E.boarT = T + 3; E.bW = 1 } else E.bugT = T + 3;
+  S.combos = (S.combos || 0) + 1;
+  setTimeout(() => { if (playing) showAlert(tr('aCombo')[c], 'red') }, 1200);
+}
 function updCrows(dt, T) {
   const E = S.ev;
   if (T >= E.crowT) {
@@ -956,6 +969,8 @@ function catchCoon() {
 // the mayor's tax collector: pay within 20 s or lose a heart
 function updTax(dt, T) {
   const E = S.ev;
+  // the collector waits until a boss is over (they share the 20:00, 35:00 and 50:00 marks)
+  if (!taxman && T >= E.taxT && bossBusy(T)) E.taxT = T + 5;
   if (!taxman && T >= E.taxT) {
     const amt = Math.min(400, 40 + 40 * E.taxN); E.taxN++; E.taxT = 600 + 300 * E.taxN;
     taxman = {x: -40, y: 95, amt, st: 'in', t: 20, dir: 1, moving: true, wp: [{x: TAXSPOT.x, y: 95}, TAXSPOT]};
