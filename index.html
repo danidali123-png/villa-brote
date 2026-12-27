@@ -5,7 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Villa Brote</title>
 <meta name="claude:search" content="Sprout Village (Villa Brote) is a farm tycoon game for phone and browser, playable in English or Spanish. A start menu offers normal mode, a challenge mode marked coming soon and a language choice. You move a farmer with a touch joystick or keys, harvest wheat and carrots by walking over them, stock your stand, animal neighbours buy it, and coins unlock fields, a chicken coop, a helper, upgrades, a cow barn for milk, a dairy that turns milk into cheese, helpers and a cashier that automate the farm, plus levelled upgrades for backpack, speed, stand and crops, a riding stable where neighbours pay to ride horses fed with wheat, and a final goal of saving 5,000 coins for the Great Harvest Fair, which ends with a summary of your game. Top-down colourful cartoon look.">
-<meta name="theme-color" content="#7cbf5a">
+<meta name="theme-color" content="#5e9e44">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Villa Brote">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
@@ -1114,6 +1121,8 @@ resize();
 const hot = window.claude?.hot;
 if (hot?.ready) hot.ready(d => { start(d || {}); }); else start(hot?.data ?? {});
 requestAnimationFrame(loop);
+// installable app: offline cache only on the GitHub Pages site
+if ('serviceWorker' in navigator && location.hostname.endsWith('github.io')) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 </script>
 </body>
