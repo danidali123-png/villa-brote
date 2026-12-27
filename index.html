@@ -216,16 +216,25 @@ const HIP = {cx: 1230, cy: 620, rx: 82, ry: 130, x: 1110, y: 430, w: 240, h: 380
 const RIDE_T = 8, RIDE_PRICE = 20, HAY_MAX = 30;
 // level upgrades (appear after the speedy boots)
 const UPS = [
-  {k: 'mochila', icon: 'mochila', x: 200, y: 250, prices: [250, 500, 900]},
-  {k: 'velocidad', icon: 'botas', x: 340, y: 250, prices: [200, 450, 800]},
-  {k: 'puesto', icon: 'puesto', x: 200, y: 390, prices: [300, 600, 1000]},
-  {k: 'cultivos', icon: 'cultivo', x: 340, y: 390, prices: [350, 700, 1200]},
-  {k: 'ayudantes', icon: 'gorra', x: 200, y: 520, prices: [300, 600], ch: true},
+  {k: 'mochila', icon: 'mochila', x: 98, y: 250, prices: [250, 500, 900]},
+  {k: 'velocidad', icon: 'botas', x: 206, y: 250, prices: [200, 450, 800]},
+  {k: 'puesto', icon: 'puesto', x: 314, y: 250, prices: [300, 600, 1000]},
+  {k: 'cultivos', icon: 'cultivo', x: 422, y: 250, prices: [350, 700, 1200]},
+  {k: 'ayudantes', icon: 'ayudante', x: 98, y: 390, prices: [300, 600, 1300], req: 'ayudante'},
+  {k: 'gallinero', icon: 'huevo', x: 206, y: 390, prices: [250, 550, 1000], req: 'gallinero'},
+  {k: 'establo', icon: 'leche', x: 314, y: 390, prices: [350, 700, 1300], req: 'vacas'},
 ];
+// the last level of these upgrades automates something (belts, egg chute, milk pipe, sprinklers)
+const AUTO = {ayudantes: 1, gallinero: 1, establo: 1, cultivos: 1};
+const autoOn = k => lv(k) >= 3;
+const fieldBelts = () => autoOn('ayudantes') || done('cintas'), farmBelt = () => autoOn('gallinero') || autoOn('establo') || done('cintas'), cheeseAuto = () => autoOn('establo') || done('cintas');
+const hSp = () => 140 * (lv('ayudantes') >= 1 ? 1.25 : 1), hCap = () => lv('ayudantes') >= 2 ? 10 : 6;
+const henMax = () => 3 + (lv('gallinero') >= 1 ? 2 : 0), trayMax = () => lv('gallinero') >= 2 ? 18 : 12;
+const milkT = () => [2.5, 2, 1.6, 1.6][lv('establo')], milkMax = () => [12, 16, 20, 20][lv('establo')];
 const PRICE = {trigo: 3, zanahoria: 5, huevo: 8, leche: 10, queso: 22};
 const GROW = {trigo: 5, zanahoria: 8};
 // conveyor belts (upgrade 'cintas'): helpers drop what they harvest on the nearest belt and it rides to the stand; cheese leaves the dairy on its own belt
-const BELTS = {campo: [[490, 800], [490, 478], [578, 478]], huerto: [[690, 660], [690, 478], [622, 478]], queso: [[770, 985], [965, 985], [965, 440], [632, 440]]}, BELT_SP = 80, BELT_GAP = 20, BELT_MAX = 16;
+const BELTS = {campo: [[490, 800], [490, 478], [578, 478]], huerto: [[690, 660], [690, 478], [622, 478]], granja: [[770, 1010], [965, 1010], [965, 440], [632, 440]]}, BELT_SP = 80, BELT_GAP = 20, BELT_MAX = 16;
 const beltLen = b => BELTS[b].reduce((a, p, i, arr) => i ? a + dist(arr[i - 1][0], arr[i - 1][1], p[0], p[1]) : 0, 0);
 function beltPos(b, d) { const P2 = BELTS[b]; for (let i = 1; i < P2.length; i++) { const [x0, y0] = P2[i - 1], [x1, y1] = P2[i], l = dist(x0, y0, x1, y1); if (d <= l || i === P2.length - 1) { const k = Math.min(1, d / l); return {x: x0 + (x1 - x0) * k, y: y0 + (y1 - y0) * k} } d -= l } }
 function beltNear(x, y) { // nearest field belt and the distance along it
@@ -235,9 +244,24 @@ function beltNear(x, y) { // nearest field belt and the distance along it
 }
 let belt = [];
 const beltFull = b => belt.filter(o => o.b === b).length >= BELT_MAX;
+const beltOn = b => b === 'granja' ? farmBelt() : fieldBelts();
+const onBelt = it => belt.filter(o => o.it === it).length, room = it => S.shelf[it] + onBelt(it) < shelfMax();
+const beltFree = (b, d) => !beltFull(b) && !belt.some(o => o.b === b && Math.abs(o.d - d) < BELT_GAP);
+const beltD = (b, x, y) => { const P2 = BELTS[b]; let acc = 0, best = null; for (let i = 1; i < P2.length; i++) { const [x0, y0] = P2[i - 1], [x1, y1] = P2[i], l = dist(x0, y0, x1, y1), k = Math.max(0, Math.min(1, ((x - x0) * (x1 - x0) + (y - y0) * (y1 - y0)) / (l * l))), dd = dist(x, y, x0 + (x1 - x0) * k, y0 + (y1 - y0) * k); if (!best || dd < best.dd) best = {dd, d: acc + l * k}; acc += l } return best.d };
+let autoT = {egg: 0, milk: 0};
+const PIPE = () => [[MILK.x + 30, MILK.y + 10], [MILK.x + 30, 1030], [770, 1030], [770, 1010]], PIPE_DIN = () => [[DIN.x, 1030], [DIN.x, DIN.y + 18]];
 function updBelts(dt) {
-  if (!done('cintas')) return;
+  // egg chute: eggs roll from the tray onto the farm belt
+  if (autoOn('gallinero') && done('gallinero') && S.tray >= 1 && (autoT.egg -= dt) <= 0) { const d = beltD('granja', TRAY.x + 32, 1010); if (room('huevo') && beltFree('granja', d)) { autoT.egg = .5; S.tray--; belt.push({b: 'granja', it: 'huevo', d}) } }
+  // milk pipe: to the dairy, or to the stand on the farm belt when the stand has less milk than cheese
+  if (autoOn('establo') && done('vacas') && S.milk >= 1 && (autoT.milk -= dt) <= 0) {
+    const toStand = room('leche') && (!done('queseria') || S.shelf.leche + onBelt('leche') <= S.shelf.queso + onBelt('queso') + 2 || S.dIn >= DAIRY_MAX - 1);
+    if (toStand && beltFree('granja', 0)) { autoT.milk = .5; S.milk--; S.milked++; belt.push({b: 'granja', it: 'leche', d: 0}) }
+    else if (done('queseria') && S.dIn < DAIRY_MAX) { autoT.milk = .6; S.milk--; S.milked++; S.dIn++; fly('leche', DIN.x, 1030, DIN, .3, .7) }
+  }
+  if (!fieldBelts() && !farmBelt()) return;
   for (const b in BELTS) {
+    if (!beltOn(b)) continue;
     const L2 = beltLen(b), items = belt.filter(o => o.b === b).sort((a, c) => c.d - a.d);
     items.forEach((o, i) => {
       const lim = i ? items[i - 1].d - BELT_GAP : L2; o.d = Math.min(lim, o.d + BELT_SP * dt);
@@ -245,11 +269,30 @@ function updBelts(dt) {
     });
   }
   // the dairy sends its cheese down the belt
-  if (done('queseria') && S.dOut >= 1 && !beltFull('queso') && (cd.bq = (cd.bq || 0) - dt) <= 0 && !belt.some(o => o.b === 'queso' && o.d < BELT_GAP)) { cd.bq = .4; S.dOut--; S.taken++; belt.push({b: 'queso', it: 'queso', d: 0}) }
+  if (cheeseAuto() && done('queseria') && S.dOut >= 1 && room('queso') && (cd.bq = (cd.bq || 0) - dt) <= 0 && beltFree('granja', 0)) { cd.bq = .4; S.dOut--; S.taken++; belt.push({b: 'granja', it: 'queso', d: 0}) }
+}
+function drawSprinklers() {
+  if (!autoOn('cultivos')) return;
+  for (const f of FIELDS) {
+    if (!fieldOn(f)) continue;
+    const x = f.cx, y = f.cy, on = (time + f.cx / 100) % 4 < 1.6;
+    ctx.fillStyle = '#3b2a1a'; rr(x - 3, y - 18, 6, 20, 2); ctx.fillStyle = '#7d8a96'; circ(x, y - 20, 5);
+    if (on) { ctx.fillStyle = 'rgba(120,190,245,.55)'; for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 + time * 2, r = 20 + ((time * 60 + i * 13) % 50); circ(x + Math.cos(a) * r, y - 14 + Math.sin(a) * r * .55, 2.2) } }
+  }
 }
 function drawBelts() {
-  if (!done('cintas')) return;
+  const line = (pts, w, c) => { ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.strokeStyle = c; ctx.lineWidth = w; ctx.stroke() };
+  if (autoOn('establo') && done('vacas')) { // milk pipe
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    for (const p of done('queseria') ? [PIPE(), PIPE_DIN()] : [PIPE()]) { line(p, 14, '#3b2a1a'); line(p, 9, '#9fc3e6') }
+    ctx.setLineDash([3, 14]); ctx.lineDashOffset = -time * 60; line(PIPE(), 4, '#fff'); ctx.setLineDash([]);
+  }
+  if (autoOn('gallinero') && done('gallinero')) { // egg chute from the tray down to the belt
+    ctx.fillStyle = '#3b2a1a'; ctx.beginPath(); ctx.moveTo(TRAY.x + 20, TRAY.y - 6); ctx.lineTo(TRAY.x + 44, TRAY.y - 6); ctx.lineTo(TRAY.x + 44, 1004); ctx.lineTo(TRAY.x + 20, 1004); ctx.fill();
+    ctx.fillStyle = '#e8c860'; rr(TRAY.x + 23, TRAY.y - 3, 18, 1004 - TRAY.y, 4);
+  }
   for (const b in BELTS) {
+    if (!beltOn(b)) continue;
     const P2 = BELTS[b]; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     ctx.beginPath(); P2.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
     ctx.strokeStyle = '#3b2a1a'; ctx.lineWidth = 22; ctx.stroke(); ctx.strokeStyle = '#6d6a66'; ctx.lineWidth = 16; ctx.stroke();
@@ -257,6 +300,7 @@ function drawBelts() {
     const [sx, sy] = P2[0]; ctx.fillStyle = '#c0563a'; rr(sx - 16, sy - 16, 32, 32, 6); ctx.fillStyle = '#3b2a1a'; rr(sx - 9, sy - 9, 18, 18, 4); // hopper
   }
   for (const o of belt) { const p = beltPos(o.b, o.d); drawItem(o.it, p.x, p.y - 4, .8) }
+  drawSprinklers();
 }
 const DZ = {x: 600, y: 450}, CS = {x: 785, y: 390}, TRAY = {x: 800, y: 900};
 const MILK = {x: 400, y: 872}, DIN = {x: 550, y: 965}, DOUT = {x: 748, y: 975}, DAIRY_MAX = 12, CHEESE_T = 3;
@@ -279,7 +323,6 @@ const PADS = [
   {id: 'hipica', price: 800, x: 1230, y: 620, icon: 'caballo'},
   {id: 'cajero', price: 900, x: 900, y: 400, icon: 'cajero'},
   {id: 'lechero', price: 1200, x: 210, y: 800, icon: 'lechero'},
-  {id: 'cintas', price: 1500, x: 600, y: 560, icon: 'cinta'},
   {id: 'feria', price: 5000, x: 1015, y: 245, icon: 'feria'},
 ];
 const HELPERS = {
@@ -296,7 +339,7 @@ const CAT = {x: 530, y: 550}, LANTERNS = [[690, 290], [290, 470], [920, 500], [5
 const BUGHOUSE = {x: 520, y: 775}, SCARE = {x: 640, y: 640}, ROD = {x: 770, y: 225}, TAXSPOT = {x: 520, y: 275};
 const CH_PADS = [{id: 'horca', price: 2, x: 720, y: 500, icon: 'horca'}, PADS[0], {id: 'pozo', price: 40, x: WELL.x, y: WELL.y, icon: 'regadera'}, ...PADS.slice(1, 7),
   {id: 'espantapajaros', price: 300, x: SCARE.x, y: SCARE.y, icon: 'espantapajaros'}, PADS[7], {id: 'mariquitas', price: 400, x: BUGHOUSE.x, y: BUGHOUSE.y, icon: 'mariquita'},
-  {id: 'gato', price: 350, x: CAT.x, y: CAT.y, icon: 'gato'}, {id: 'pastor', price: 400, x: KENNEL.x, y: KENNEL.y, icon: 'perro'}, {id: 'horcaHierro', price: 350, x: 1000, y: 470, icon: 'horcaHierro'}, {id: 'correas', price: 450, x: 110, y: 400, icon: 'correas'},
+  {id: 'gato', price: 350, x: CAT.x, y: CAT.y, icon: 'gato'}, {id: 'pastor', price: 400, x: KENNEL.x, y: KENNEL.y, icon: 'perro'}, {id: 'horcaHierro', price: 350, x: 1000, y: 470, icon: 'horcaHierro'}, {id: 'correas', price: 450, x: 1110, y: 345, icon: 'correas'},
   PADS[8], PADS[9], {id: 'colmenas', price: 500, x: 1200, y: 975, icon: 'colmena'}, {id: 'pararrayos', price: 600, x: ROD.x, y: ROD.y, icon: 'pararrayos'}, {id: 'farolillos', price: 550, x: 1000, y: 880, icon: 'farolillo'},
   {id: 'apicultor', price: 450, x: KEEPER.x, y: KEEPER.y, icon: 'apicultor'},
   PADS[10], {id: 'invernadero', price: 900, x: 1010, y: 760, icon: 'invernadero'}, ...PADS.slice(11)];
@@ -394,6 +437,7 @@ const TXT = {
     seasons: ['Primavera', 'Verano', 'Otoño', 'Invierno'], aSeason: ['', '¡Llega el verano! Más sequías y cuervos', '¡Llega el otoño! Más tormentas, jabalíes y plagas', '¡Llega el invierno! Heladas, cultivos lentos y más lobos'],
     aOrder: (n, c, p) => '¡' + n + ' te hace un encargo: ' + c + ' ' + p + '!', gOrder: (c, p, s) => 'Encargo: lleva ' + c + ' ' + p + ' al vecino (' + s + ')', orderOk: r => '¡Encargo cumplido! +' + r, orderUp: u => '¡Encargo cumplido! Mejora gratis: ' + u, orderFail: 'El vecino se ha ido sin su encargo', stOrders: 'Encargos cumplidos',
     aCombo: {crows: '¡Doble problema! Además vienen cuervos', bugs: '¡Doble problema! Además llega una plaga', coon: '¡Doble problema! Además ronda el mapache', boar: '¡Doble problema! Además entra un jabalí', wolves: '¡Doble problema! Algo se mueve en la niebla…'},
+    up_gallinero: 'Gallinero', up_establo: 'Establo', aAuto: {ayudantes: '¡Cintas transportadoras! Los ayudantes echan la cosecha a la cinta', gallinero: '¡Tobogán de huevos! Los huevos van solos al puesto', establo: '¡Tubería de leche! La leche y el queso van solos', cultivos: '¡Aspersores! Los cultivos se riegan solos'},
     up_ayudantes: 'Ayudantes', yum: n => '¡Ñam! +' + n, gEat: 'Quédate quieto en el puesto para comer y curarte', gEatNo: 'Sin comida en el puesto: deja zanahorias, huevos o queso para curarte',
     aAlpha: '¡Aullidos en el bosque… viene el lobo alfa!', gAlpha: '¡Lobo alfa! Apártate cuando se agache y golpéalo', alphaWin: '¡Has vencido al lobo alfa! +100',
     aNight: '¡Cae la noche de tormenta! Aguanta hasta el amanecer', gNight: s => 'Noche de tormenta: aguanta (' + s + ')', nightWin: '¡Amanece! Has sobrevivido a la noche +150',
@@ -459,6 +503,7 @@ const TXT = {
     seasons: ['Spring', 'Summer', 'Autumn', 'Winter'], aSeason: ['', 'Summer is here! More droughts and crows', 'Autumn is here! More storms, boars and pests', 'Winter is here! Frost, slow crops and more wolves'],
     aOrder: (n, c, p) => n + ' has a request: ' + c + ' ' + p + '!', gOrder: (c, p, s) => 'Request: bring ' + c + ' ' + p + ' to the neighbour (' + s + ')', orderOk: r => 'Request done! +' + r, orderUp: u => 'Request done! Free upgrade: ' + u, orderFail: 'The neighbour left without their order', stOrders: 'Requests done',
     aCombo: {crows: 'Double trouble! Crows are coming too', bugs: 'Double trouble! Pests are coming too', coon: 'Double trouble! The raccoon is around too', boar: 'Double trouble! A boar is coming too', wolves: 'Double trouble! Something moves in the fog…'},
+    up_gallinero: 'Coop', up_establo: 'Barn', aAuto: {ayudantes: 'Conveyor belts! Helpers drop the harvest on the belt', gallinero: 'Egg chute! Eggs go to the stand on their own', establo: 'Milk pipe! Milk and cheese travel on their own', cultivos: 'Sprinklers! Crops water themselves'},
     up_ayudantes: 'Helpers', yum: n => 'Yum! +' + n, gEat: 'Stand still at the stand to eat and heal', gEatNo: 'No food at the stand: drop off carrots, eggs or cheese to heal',
     aAlpha: 'Howls in the woods… the alpha wolf is coming!', gAlpha: 'Alpha wolf! Step away when it crouches and hit it', alphaWin: 'You beat the alpha wolf! +100',
     aNight: 'A stormy night falls! Hold on until dawn', gNight: s => 'Stormy night: hold on (' + s + ')', nightWin: 'Dawn! You survived the night +150',
@@ -484,7 +529,7 @@ const TXT = {
 };
 let lang = (() => { try { const l = localStorage.getItem('villabrote_lang'); if (l === 'es' || l === 'en') return l } catch (e) {} return (navigator.language || '').toLowerCase().startsWith('es') ? 'es' : 'en' })();
 const tr = k => TXT[lang][k];
-const padName = p => p.k ? tr('up_' + p.k) + ' · ' + (p.max ? 'MAX' : tr('lvl')(p.level)) : tr('pad_' + p.id);
+const padName = p => p.k ? tr('up_' + p.k) + ' · ' + (p.max ? (AUTO[p.k] ? 'AUTO' : 'MAX') : AUTO[p.k] && p.level === p.prices.length + 1 ? 'AUTO' : tr('lvl')(p.level)) : tr('pad_' + p.id);
 function applyLang() {
   document.documentElement.lang = lang;
   document.title = tr('title');
@@ -517,10 +562,10 @@ const lv = k => (S.lv && S.lv[k]) || 0;
 const capacity = () => (done('mochila') ? 16 + 4 * lv('mochila') : 8) + 6 * cardN('mochila') + 10 * cardN('eterna') + (famLv('cosecha') >= 1 ? 4 : 0);
 const speed = () => (done('botas') ? 300 + 20 * lv('velocidad') : 215) * (1 + .15 * cardN('ligera') + .25 * cardN('prisa') + (famLv('cosecha') >= 2 ? .15 : 0));
 const shelfMax = () => 20 + 10 * lv('puesto');
-const growMul = () => 1 - .15 * lv('cultivos');
+const growMul = () => 1 - .15 * Math.min(2, lv('cultivos')); // the 3rd level brings sprinklers instead
 function upgradePads() {
   if (!done('botas')) return [];
-  return UPS.filter(u => !u.ch || (CH() && done('ayudante'))).map(u => { const l = lv(u.k); return l >= u.prices.length ? {...u, max: true, level: l + 1} : {...u, up: true, id: 'up_' + u.k + '_' + (l + 1), price: u.prices[l], level: l + 2} });
+  return UPS.filter(u => !u.req || done(u.req)).map(u => { const l = lv(u.k); return l >= u.prices.length ? {...u, max: true, level: l + 1} : {...u, up: true, id: 'up_' + u.k + '_' + (l + 1), price: u.prices[l], level: l + 2} });
 }
 const products = () => ['trigo', ...(done('zanahoria') ? ['zanahoria'] : []), ...(done('gallinero') ? ['huevo'] : []), ...(done('vacas') ? ['leche'] : []), ...(done('queseria') ? ['queso'] : [])];
 const fieldOn = f => !f.req || done(f.req);
@@ -542,7 +587,7 @@ function start(d) {
   cust = []; queue = []; belt = []; flyers = []; floats = []; confetti = []; wolves = []; crows = []; coon = null; taxman = null; bolt = null; boars = []; hail = []; bear = null; order = null; moles = []; drops = []; swarms = []; dog = null; keeper = null;
   S.fire = S.fire || {};
   helpers = Object.keys(HELPERS).filter(done).map(makeHelper);
-  hens = done('gallinero') ? makeHens(CH() ? S.hens : 3) : [];
+  hens = done('gallinero') ? makeHens(CH() ? S.hens : henMax()) : [];
   cows = done('vacas') ? makeCows() : []; dairyT = 0;
   horses = done('hipica') ? makeHorses() : []; riders = []; rqueue = [];
   window.claude?.hot?.snapshot?.(() => ({S: serial(), mode}));
@@ -551,7 +596,7 @@ function start(d) {
 const makeHelper = id => ({id, ...HELPERS[id], x: HELPERS[id].home.x, y: HELPERS[id].home.y, st: '', carry: [], cd: 0, dir: 1, moving: false});
 const makeHorses = () => [0, 1].map(i => ({x: 1200 + i * 60, y: 465, gx: 1200 + i * 60, gy: 465, dir: i ? -1 : 1, st: 'idle', t: 0, rider: null}));
 const makeCows = () => [0, 1].map(i => ({x: 370 + i * 60, y: 960, tx: 400, ty: 960, dir: i ? -1 : 1, t: rnd(0, 3)}));
-const makeHens = (n = 3) => Array.from({length: n}, (_, i) => i).map(i => ({x: 760 + i * 30, y: 810, tx: 800, ty: 810, dir: 1, t: rnd(0, 2)}));
+const makeHens = (n = 3) => Array.from({length: Math.max(0, n)}, (_, i) => i).map(i => ({x: 740 + (i % 5) * 30, y: 810, tx: 800, ty: 810, dir: 1, t: rnd(0, 2)}));
 
 // ---------- audio ----------
 let ac = null, muted = false; const last = {};
@@ -644,7 +689,8 @@ function update(dt) {
     if (CH() && t.hole) { if (dist(P.x, P.y, t.x, t.y) < 36) { t.hole = false; snd('fill', 300, .08, 'triangle', .05, .8); if (!floats.some(o => o.txt === tr('holeFill') && o.t < .8)) float(tr('holeFill'), t.x, t.y - 24, '#e8d29a') } continue }
     if (CH() && t.bug) { if (dist(P.x, P.y, t.x, t.y) < 36) cleanBug(t, true); continue }
     if (t.g < 1) {
-      const wm = frosty() ? (t.cov ? .5 : 0) : drought() ? (t.wet ? 1.5 : .15) : raining() ? 1.25 : 1;
+      if (autoOn('cultivos') && drought() && !t.wet && t.g < 1 && Math.random() < dt * .6) { t.wet = true; t.splash = .4 } // sprinklers water during droughts
+      const wm = frosty() ? (t.cov ? .5 : 0) : drought() ? (t.wet ? 1.5 : .15) : raining() ? 1.25 : autoOn('cultivos') ? 1.25 : 1;
       t.g = Math.min(1, t.g + dt / (GROW[t.f.type] * growMul()) * wm * sk(4) * (CH() && done('colmenas') ? 1.15 : 1) * (1 + .25 * cardN('abono') - .15 * cardN('prisa') + .6 * cardN('eterna') + .25 * famLv('cosecha')));
       if (frosty() && !t.cov) {
         if (dist(P.x, P.y, t.x, t.y) < 40) { t.cov = true; t.frz = 0; snd('cov', 500, .06, 'triangle', .04, .8) }
@@ -662,7 +708,7 @@ function update(dt) {
   }
   // eggs
   if (done('gallinero')) {
-    if (!burning('gallinero')) S.tray = Math.min(12, S.tray + dt / 3.5 * (CH() ? S.hens / 3 : 1));
+    if (!burning('gallinero')) S.tray = Math.min(trayMax(), S.tray + dt / 3.5 * (CH() ? S.hens : henMax()) / 3 * (lv('gallinero') >= 2 ? 1.5 : 1));
     if (S.tray >= 1 && S.stack.length < cap && cd.e <= 0 && dist(P.x, P.y, TRAY.x, TRAY.y) < 55) {
       S.tray -= 1; S.stack.push('huevo'); P.pend++; cd.e = .08;
       fly('huevo', TRAY.x, TRAY.y, () => ({x: P.x, y: P.y - 50 - (S.stack.length - 1) * 8}), .25, 1, () => P.pend--);
@@ -676,7 +722,7 @@ function update(dt) {
   }
   // cows -> milk
   if (done('vacas')) {
-    if (!burning('vacas')) S.milk = Math.min(12, S.milk + dt / 2.5); // one bottle every 2.5 s (was 4 s): milk is sold and also made into cheese
+    if (!burning('vacas')) S.milk = Math.min(milkMax(), S.milk + dt / milkT()); // one bottle every 2.5 s (was 4 s): milk is sold and also made into cheese
     if (S.milk >= 1 && S.stack.length < cap && cd.m <= 0 && dist(P.x, P.y, MILK.x, MILK.y) < 50) {
       S.milk -= 1; S.milked++; S.stack.push('leche'); P.pend++; cd.m = .08;
       fly('leche', MILK.x, MILK.y - 6, () => ({x: P.x, y: P.y - 50 - (S.stack.length - 1) * 8}), .25, 1, () => P.pend--);
@@ -798,6 +844,8 @@ function unlock(p) {
   if (p.up) {
     S.lv = {...(S.lv || {}), [p.k]: lv(p.k) + 1}; delete S.paid[p.id]; padLock = true;
     burst(p.x, p.y); fanfare(); float(tr('levelUp')(tr('up_' + p.k), p.level), p.x, p.y - 50, '#ffe58a');
+  if (AUTO[p.k] && autoOn(p.k)) setTimeout(() => { if (playing) showAlert(tr('aAuto')[p.k], 'sun') }, 800);
+  if (p.k === 'gallinero' && lv('gallinero') === 1) { const add = henMax() - (CH() ? S.hens : hens.length); if (CH()) S.hens += add; hens.push(...makeHens(add)) }
     saveLS(); updHud(); return;
   }
   S.done.push(p.id);
@@ -906,14 +954,14 @@ function helperStuck(h, dt) {
 function updHelper(h, dt) {
   const k = h.kind; h.cd -= dt;
   if (h.st !== 'deliver') {
-    if (h.carry.length >= 6) { h.st = 'deliver'; return }
+    if (h.carry.length >= hCap()) { h.st = 'deliver'; return }
     if (CH()) {
       const L2 = lv('ayudantes'), mine = tiles.filter(t => fieldOn(t.f) && t.f.type === k), near = arr => arr.sort((a, b) => dist(h.x, h.y, a.x, a.y) - dist(h.x, h.y, b.x, b.y))[0];
       const bug = near(mine.filter(t => t.bug || t.hole)), ripe = nearestRipe(h.x, h.y, [k]);
       const job = L2 >= 1 && bug ? ['bug', bug] : L2 >= 1 && frosty() && near(mine.filter(t => t.g < 1 && !t.cov && !t.bug)) ? ['cov', near(mine.filter(t => t.g < 1 && !t.cov && !t.bug))]
         : L2 >= 2 && drought() && near(mine.filter(t => t.g < 1 && !t.wet && !t.bug)) ? ['wet', near(mine.filter(t => t.g < 1 && !t.wet && !t.bug))] : !ripe && bug ? ['bug', bug] : null;
       if (job) {
-        const [w, t] = job; moveTo(h, t.x, t.y + 4, 140, dt);
+        const [w, t] = job; moveTo(h, t.x, t.y + 4, hSp(), dt);
         if (dist(h.x, h.y, t.x, t.y + 4) < 16) {
           if (w === 'bug') { if ((h.cl = (h.cl || 0) + dt) > (L2 >= 1 ? .3 : 1)) { h.cl = 0; cleanBug(t, false, h) } }
           else if (w === 'cov') { t.cov = true; t.frz = 0 } else { t.wet = true; t.splash = .4 }
@@ -927,9 +975,9 @@ function updHelper(h, dt) {
     const want = crops.sort((a, b) => have(a) - have(b) || (a === k ? -1 : b === k ? 1 : 0))[0];
     const t = want && nearestRipe(h.x, h.y, [want]);
     if (!t) { if (h.carry.length) h.st = 'deliver'; else moveTo(h, h.home.x, h.home.y, 90, dt); return }
-    moveTo(h, t.x, t.y + 4, 140, dt);
+    moveTo(h, t.x, t.y + 4, hSp(), dt);
     if (dist(h.x, h.y, t.x, t.y + 4) < 14 && h.cd <= 0) {
-      const c = t.f.type, bn = done('cintas') && beltNear(t.x, t.y);
+      const c = t.f.type, bn = fieldBelts() && beltNear(t.x, t.y);
       if (bn && !beltFull(bn.b)) { t.g = 0; t.wet = false; t.rot = 0; h.cd = .2; fly(c, t.x, t.y - 10, {x: bn.x, y: bn.y - 4}, .3, .8, () => belt.push({b: bn.b, it: c, d: bn.d})); return }
       if (bn) return; // belt full: wait
       t.g = 0; t.wet = false; t.rot = 0; h.carry.push(c); h.cd = .2;
@@ -937,7 +985,7 @@ function updHelper(h, dt) {
     }
   } else {
     const tx = DZ.x + h.dx, ty = DZ.y + 10;
-    moveTo(h, tx, ty, 140, dt);
+    moveTo(h, tx, ty, hSp(), dt);
     if (dist(h.x, h.y, tx, ty) < 20 && h.cd <= 0) {
       if (!h.carry.length) { h.st = ''; return }
       const i = h.carry.findLastIndex(c => S.shelf[c] < shelfMax());
@@ -949,16 +997,16 @@ function updHelper(h, dt) {
 // barn helper: milk -> dairy, cheese -> stand
 function updBarnHelper(h, dt) {
   h.cd -= dt;
-  if (!h.carry.length && h.st !== 'milk' && h.st !== 'cheese') h.st = S.dOut >= 1 && !done('cintas') ? 'cheese' : S.milk >= 1 && (S.dIn < DAIRY_MAX || S.shelf.leche < shelfMax()) ? 'milk' : '';
-  const go = (x, y) => { moveTo(h, x, y, 140, dt); return dist(h.x, h.y, x, y) < 16 && h.cd <= 0 };
+  if (!h.carry.length && h.st !== 'milk' && h.st !== 'cheese') h.st = S.dOut >= 1 && !cheeseAuto() ? 'cheese' : S.milk >= 1 && (S.dIn < DAIRY_MAX || S.shelf.leche < shelfMax()) ? 'milk' : '';
+  const go = (x, y) => { moveTo(h, x, y, hSp(), dt); return dist(h.x, h.y, x, y) < 16 && h.cd <= 0 };
   if (h.st === '') { moveTo(h, h.home.x, h.home.y, 90, dt); return }
   if (h.st === 'milk') {
-    if (go(MILK.x, MILK.y - 24)) { if (S.milk >= 1 && h.carry.length < 6) { S.milk--; h.carry.push('leche'); h.cd = .15; fly('leche', MILK.x, MILK.y - 6, hTop(h), .25) } }
+    if (go(MILK.x, MILK.y - 24)) { if (S.milk >= 1 && h.carry.length < hCap()) { S.milk--; h.carry.push('leche'); h.cd = .15; fly('leche', MILK.x, MILK.y - 6, hTop(h), .25) } }
     // split the milk: to the stand when it has less milk than cheese, otherwise to the dairy
-    if (h.carry.length >= 6 || (S.milk < 1 && dist(h.x, h.y, MILK.x, MILK.y - 24) < 16)) h.st = !h.carry.length ? '' : (S.shelf.leche < shelfMax() && (S.shelf.leche <= S.shelf.queso + 2 || S.dIn >= DAIRY_MAX - 2)) ? 'toStandMilk' : 'toDairy';
+    if (h.carry.length >= hCap() || (S.milk < 1 && dist(h.x, h.y, MILK.x, MILK.y - 24) < 16)) h.st = !h.carry.length ? '' : (S.shelf.leche < shelfMax() && (S.shelf.leche <= S.shelf.queso + 2 || S.dIn >= DAIRY_MAX - 2)) ? 'toStandMilk' : 'toDairy';
   } else if (h.st === 'cheese') {
-    if (go(DOUT.x, DOUT.y + 24)) { if (S.dOut >= 1 && h.carry.length < 6) { S.dOut--; h.carry.push('queso'); h.cd = .15; fly('queso', DOUT.x, DOUT.y - 6, hTop(h), .25) } }
-    if (h.carry.length >= 6 || (S.dOut < 1 && dist(h.x, h.y, DOUT.x, DOUT.y + 24) < 16)) h.st = h.carry.length ? 'toStand' : '';
+    if (go(DOUT.x, DOUT.y + 24)) { if (S.dOut >= 1 && h.carry.length < hCap()) { S.dOut--; h.carry.push('queso'); h.cd = .15; fly('queso', DOUT.x, DOUT.y - 6, hTop(h), .25) } }
+    if (h.carry.length >= hCap() || (S.dOut < 1 && dist(h.x, h.y, DOUT.x, DOUT.y + 24) < 16)) h.st = h.carry.length ? 'toStand' : '';
   } else if (h.st === 'toDairy') {
     if (go(DIN.x, DIN.y + 24)) { if (S.dIn < DAIRY_MAX) { h.carry.pop(); S.dIn++; h.cd = .15; h.stuck = 0; fly('leche', h.x, h.y - 50 - h.carry.length * 8, DIN, .3) } else if (S.shelf.leche < shelfMax()) h.st = 'toStandMilk'; else helperStuck(h, dt) }
     if (!h.carry.length) h.st = '';
@@ -1192,7 +1240,7 @@ function updChallenge(dt) {
   wolves = wolves.filter(w => !w.gone);
   updCrows(dt, T); updStorm(dt); updCoon(dt, T); updTax(dt, T); updBoars(dt, T); updBugs(dt, T); updHail(dt);
   // hens come back slowly; hearts heal when it is calm
-  if (done('gallinero') && S.hens < 3 && (S.henT += dt) > 45) { S.henT = 0; S.hens++; hens.push(...makeHens(1)) }
+  if (done('gallinero') && S.hens < henMax() && (S.henT += dt) > 45) { S.henT = 0; S.hens++; hens.push(...makeHens(1)) }
   // hearts only come back by eating at the stand
   // eating: stand still at the stand for 2 s with no wolves, boar or bear on the farm;
   // each heart costs 2 carrots, eggs or milk (or 1 cheese), then you are full for 20 s
@@ -2333,8 +2381,8 @@ function drawGround() {
   // pads
   for (const p of visiblePads()) drawPad(p);
   if (done('botas')) {
-    ctx.fillStyle = 'rgba(255,255,255,.16)'; rr(120, 175, 300, 290, 22);
-    label(tr('upgrades'), 270, 172, 14, '#f5bd2e', '#3b2a1a');
+    ctx.fillStyle = 'rgba(255,255,255,.16)'; rr(45, 175, 430, 290, 22);
+    label(tr('upgrades'), 260, 172, 14, '#f5bd2e', '#3b2a1a');
     for (const p of upgradePads()) p.max ? drawMaxPad(p) : drawPad(p);
   }
 }
