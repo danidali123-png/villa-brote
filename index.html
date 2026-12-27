@@ -1,0 +1,1120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Villa Brote</title>
+<meta name="claude:search" content="Sprout Village (Villa Brote) is a farm tycoon game for phone and browser, playable in English or Spanish. A start menu offers normal mode, a challenge mode marked coming soon and a language choice. You move a farmer with a touch joystick or keys, harvest wheat and carrots by walking over them, stock your stand, animal neighbours buy it, and coins unlock fields, a chicken coop, a helper, upgrades, a cow barn for milk, a dairy that turns milk into cheese, helpers and a cashier that automate the farm, plus levelled upgrades for backpack, speed, stand and crops, a riding stable where neighbours pay to ride horses fed with wheat, and a final goal of saving 5,000 coins for the Great Harvest Fair, which ends with a summary of your game. Top-down colourful cartoon look.">
+<meta name="theme-color" content="#7cbf5a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#5e9e44;font-family:Fredoka,system-ui,sans-serif;color:#3b2a1a;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+body{position:fixed;inset:0;touch-action:none}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#hud{position:fixed;left:0;right:0;top:0;display:flex;align-items:flex-start;gap:8px;padding:calc(env(safe-area-inset-top) + 10px) calc(env(safe-area-inset-right) + 10px) 0 calc(env(safe-area-inset-left) + 10px);pointer-events:none}
+.pill{background:#fffaf0;border:3px solid #3b2a1a;border-radius:999px;padding:4px 14px 4px 6px;display:flex;align-items:center;gap:8px;font-weight:700;font-size:22px;box-shadow:0 4px 0 #3b2a1a}
+.coin{width:28px;height:28px;border-radius:50%;background:radial-gradient(circle at 38% 35%,#ffe58a 0 30%,#f5bd2e 31% 62%,#d58f12 63%);border:2px solid #b4760c}
+#goal{flex:1;text-align:center;align-self:center;font-weight:600;font-size:16px;line-height:1.2;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.35);padding:0 4px}
+@media(max-width:500px){#goal{font-size:14px}.pill{font-size:19px}}
+.btns{display:flex;gap:8px;pointer-events:auto}
+.btns button{width:44px;height:44px;border-radius:50%;border:3px solid #3b2a1a;background:#fffaf0;font:700 20px Fredoka,system-ui;color:#3b2a1a;box-shadow:0 3px 0 #3b2a1a;cursor:pointer}
+.btns button:focus-visible,.card button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.over{position:fixed;inset:0;display:grid;place-items:center;background:rgba(40,70,30,.55);padding:20px}
+.over[hidden]{display:none}
+.card{background:#fffaf0;border:4px solid #3b2a1a;border-radius:24px;box-shadow:0 8px 0 #3b2a1a;padding:26px 24px;max-width:380px;width:100%;text-align:center}
+.card h1{margin:0 0 6px;font-size:46px;line-height:1.05;color:#e0662e;text-shadow:0 3px 0 #3b2a1a22}
+.card p{margin:8px 0;font-size:17px;line-height:1.4}
+.card small{display:block;margin-top:12px;font-size:14px;opacity:.75}
+.card button{margin-top:16px;font:700 22px Fredoka,system-ui;background:#f5bd2e;color:#3b2a1a;border:3px solid #3b2a1a;border-radius:999px;padding:10px 34px;box-shadow:0 4px 0 #3b2a1a;cursor:pointer;min-height:44px}
+.card .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.card .row button.alt{background:#fff}
+#end h1{font-size:34px}
+.card{max-height:calc(100dvh - 40px);overflow:auto}
+.stats{list-style:none;margin:14px 0 4px;padding:0;text-align:left;font-size:16px}
+.stats li{display:flex;justify-content:space-between;gap:12px;padding:6px 2px;border-bottom:2px dashed #e7d9bd}
+.stats b{font-size:18px}
+.inmenu #hud{display:none}
+.menu h1{font-size:44px}
+.menu>button{display:block;width:100%;margin-top:14px}
+.menu>button.alt{background:#fff}
+.menu>button:disabled{opacity:.6;cursor:not-allowed;box-shadow:0 2px 0 #3b2a1a}
+.menu em{display:inline-block;font-style:normal;font-size:13px;background:#3b2a1a;color:#fffaf0;border-radius:999px;padding:2px 9px;vertical-align:middle;margin-left:4px}
+.lang{margin-top:18px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-weight:600;font-size:17px}
+.seg{display:flex;border:3px solid #3b2a1a;border-radius:999px;overflow:hidden}
+.card .seg button{margin:0;box-shadow:none;border:0;border-radius:0;padding:8px 16px;font-size:17px;background:#fff}
+.card .seg button[aria-pressed=true]{background:#7cbf5a;color:#fff}
+</style>
+</head>
+<body class="inmenu">
+<canvas id="c"></canvas>
+<div id="hud">
+  <div class="pill"><span class="coin"></span><b id="m">0</b></div>
+  <div id="goal"></div>
+  <div class="btns"><button id="home" aria-label="Menu">≡</button><button id="snd" aria-label="Sound">♪</button><button id="rst" aria-label="Restart">↺</button></div>
+</div>
+<div class="over" id="intro">
+  <div class="card menu">
+    <h1 data-t="title">Sprout Village</h1>
+    <p data-t="tagline">Harvest, sell to your neighbours and grow your farm.</p>
+    <button id="play" data-t="normal">Normal mode</button>
+    <button id="chal" class="alt" disabled><span data-t="challenge">Challenge mode</span> <em data-t="soon">Coming soon</em></button>
+    <div class="lang" role="group" aria-labelledby="langLbl">
+      <span id="langLbl" data-t="language">Language</span>
+      <div class="seg"><button data-lang="es">Español</button><button data-lang="en">English</button></div>
+    </div>
+    <small data-t="controls">Phone: drag your finger to move · PC: WASD or arrow keys</small>
+  </div>
+</div>
+<div class="over" id="end" hidden>
+  <div class="card">
+    <h1 data-t="endTitle">Great Fair celebrated!</h1>
+    <p data-t="endText">Sprout Village is celebrating thanks to your farm.</p>
+    <ul class="stats" id="stats"></ul>
+    <div class="row"><button class="alt" id="newFarm" data-t="newFarm">New farm</button><button id="keep" data-t="keep">Keep playing</button></div>
+  </div>
+</div>
+<div class="over" id="ask" hidden>
+  <div class="card">
+    <p><b data-t="askTitle">Start a new farm?</b></p>
+    <p data-t="askText">You will lose your coins and everything you unlocked.</p>
+    <div class="row"><button class="alt" id="no" data-t="cancel">Cancel</button><button id="yes" data-t="reset">Restart</button></div>
+  </div>
+</div>
+<script>
+{
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const W = 1400, H = 1100, TS = 48;
+// riding stable (hípica)
+const HIP = {cx: 1230, cy: 620, rx: 82, ry: 130, x: 1110, y: 430, w: 240, h: 380}, FEED = {x: 1072, y: 650}, HCS = {x: 1072, y: 500};
+const RIDE_T = 8, RIDE_PRICE = 20, HAY_MAX = 30;
+// level upgrades (appear after the speedy boots)
+const UPS = [
+  {k: 'mochila', icon: 'mochila', x: 200, y: 250, prices: [250, 500, 900]},
+  {k: 'velocidad', icon: 'botas', x: 340, y: 250, prices: [200, 450, 800]},
+  {k: 'puesto', icon: 'puesto', x: 200, y: 390, prices: [300, 600, 1000]},
+  {k: 'cultivos', icon: 'cultivo', x: 340, y: 390, prices: [350, 700, 1200]},
+];
+const PRICE = {trigo: 3, zanahoria: 5, huevo: 8, leche: 10, queso: 22};
+const GROW = {trigo: 5, zanahoria: 8};
+const DZ = {x: 600, y: 450}, CS = {x: 785, y: 390}, TRAY = {x: 800, y: 900};
+const MILK = {x: 400, y: 872}, DIN = {x: 550, y: 965}, DOUT = {x: 748, y: 975}, DAIRY_MAX = 12, CHEESE_T = 3;
+const crate = p => { const pr = products(), i = pr.indexOf(p); return {x: 600 + (i - (pr.length - 1) / 2) * 48, y: 352} };
+const FIELDS = [
+  {type: 'trigo', cx: 400, cy: 560, req: null},
+  {type: 'trigo', cx: 400, cy: 740, req: 'campo2'},
+  {type: 'zanahoria', cx: 800, cy: 580, req: 'zanahoria'},
+];
+const PADS = [
+  {id: 'campo2', name: 'Campo de trigo', price: 25, x: 400, y: 740, icon: 'trigo'},
+  {id: 'zanahoria', name: 'Huerto de zanahorias', price: 60, x: 800, y: 580, icon: 'zanahoria'},
+  {id: 'mochila', name: 'Mochila grande', price: 90, x: 600, y: 660, icon: 'mochila'},
+  {id: 'gallinero', name: 'Gallinero', price: 160, x: 800, y: 800, icon: 'huevo'},
+  {id: 'ayudante', name: 'Contratar ayudante', price: 240, x: 190, y: 600, icon: 'ayudante'},
+  {id: 'botas', name: 'Botas rápidas', price: 320, x: 600, y: 820, icon: 'botas'},
+  {id: 'vacas', price: 420, x: 400, y: 950, icon: 'vaca'},
+  {id: 'queseria', price: 560, x: 650, y: 950, icon: 'queso'},
+  {id: 'ayudante2', price: 700, x: 960, y: 580, icon: 'ayudante2'},
+  {id: 'hipica', price: 800, x: 1230, y: 620, icon: 'caballo'},
+  {id: 'cajero', price: 900, x: 900, y: 400, icon: 'cajero'},
+  {id: 'lechero', price: 1200, x: 210, y: 800, icon: 'lechero'},
+  {id: 'feria', price: 5000, x: 1015, y: 245, icon: 'feria'},
+];
+const HELPERS = {
+  ayudante: {kind: 'trigo', cap: '#3aa35b', home: {x: 190, y: 650}, dx: -30},
+  ayudante2: {kind: 'zanahoria', cap: '#e0662e', home: {x: 960, y: 640}, dx: 30},
+  lechero: {kind: 'leche', cap: '#5b8fd6', home: {x: 210, y: 840}, dx: 0},
+};
+const CAPS = {ayudante: '#3aa35b', ayudante2: '#e0662e', lechero: '#5b8fd6', cajero: '#f5bd2e'};
+const CASHIER = {x: 845, y: 405};
+const SPECIES = [
+  {n: 'Rita', k: 'mapache', shirt: '#5b8fd6'}, {n: 'Bruno', k: 'oso', shirt: '#d9534f'},
+  {n: 'Lola', k: 'conejo', shirt: '#e889b5'}, {n: 'Zuri', k: 'zorro', shirt: '#3fa58a'},
+  {n: 'Ramón', k: 'rana', shirt: '#f0a43a'}, {n: 'Paca', k: 'pato', shirt: '#8a6bd1'},
+];
+// ---------- languages ----------
+const TXT = {
+  es: {
+    title: 'Villa Brote', tagline: 'Haz crecer tu granja y ahorra para celebrar la Gran Feria del pueblo.',
+    pad_feria: 'Gran Feria de la Cosecha', endTitle: '¡Gran Feria celebrada!', endText: 'Villa Brote está de fiesta gracias a tu granja.',
+    stTime: 'Tiempo de juego', stEarned: 'Monedas ganadas', stServed: 'Vecinos atendidos', stRides: 'Paseos en la hípica', keep: 'Seguir jugando', newFarm: 'Nueva granja',
+    prod: {trigo: 'Trigo', zanahoria: 'Zanahorias', huevo: 'Huevos', leche: 'Leche', queso: 'Queso'}, sold: n => n + ' vendidos', gSave: r => 'Ahorra para la Gran Feria (' + r + ')',
+    normal: 'Modo normal', challenge: 'Modo desafío', soon: 'Próximamente', language: 'Idioma',
+    controls: 'Móvil: arrastra el dedo para moverte · PC: WASD o flechas',
+    askTitle: '¿Empezar una granja nueva?', askText: 'Perderás las monedas y todo lo desbloqueado.', cancel: 'Cancelar', reset: 'Reiniciar',
+    menu: 'Menú', sound: 'Sonido', restart: 'Reiniciar partida',
+    pad_campo2: 'Campo de trigo', pad_zanahoria: 'Huerto de zanahorias', pad_mochila: 'Mochila grande',
+    pad_gallinero: 'Gallinero', pad_ayudante: 'Contratar ayudante', pad_botas: 'Botas rápidas',
+    pad_vacas: 'Establo de vacas', pad_queseria: 'Quesería', pad_ayudante2: 'Ayudante de zanahorias', pad_cajero: 'Contratar cajero', pad_lechero: 'Ayudante del establo', pad_hipica: 'Hípica', stable: 'Hípica', gHay: 'Lleva trigo al comedero de la hípica', gHcoins: 'Recoge las monedas de la hípica', dairy: 'Quesería',
+    up_mochila: 'Mochila', up_velocidad: 'Velocidad', up_puesto: 'Puesto', up_cultivos: 'Cultivos', lvl: n => 'Nv ' + n, upgrades: 'Mejoras', levelUp: (n, l) => '¡' + n + ' nivel ' + l + '!',
+    gMilk: 'Recoge la leche de las vacas', gDairy: 'Lleva la leche a la quesería', gCheese: 'Recoge el queso de la quesería',
+    noStock: '¡Otro día será!', thanks: ['¡Gracias!', '¡Qué rico!', '¡Genial!', '¡Hasta luego!', '¡Fresquísimo!'],
+    unlocked: n => '¡' + n + '!', cap16: 'Capacidad 16', faster: '¡Más velocidad!',
+    gCoins: 'Recoge las monedas del puesto', gFull: '¡Mochila llena! Llévalo al puesto',
+    gUnlock: n => 'Ponte encima para desbloquear: ' + n, gEggs: 'Recoge los huevos del gallinero',
+    gDeliver: 'Lleva la cosecha al puesto', gHarvest: 'Pasa por encima de los cultivos para cosecharlos',
+    gGrowing: 'La cosecha está creciendo…', gNext: (n, r) => 'Siguiente: ' + n + ' (' + r + ')',
+    gDone: '¡Feria celebrada! Modo libre', soonCows: 'Pronto: vacas y quesería', stand: 'Puesto',
+  },
+  en: {
+    title: 'Sprout Village', tagline: 'Grow your farm and save up to throw the village’s Great Fair.',
+    pad_feria: 'Great Harvest Fair', endTitle: 'Great Fair celebrated!', endText: 'Sprout Village is celebrating thanks to your farm.',
+    stTime: 'Play time', stEarned: 'Coins earned', stServed: 'Neighbours served', stRides: 'Stable rides', keep: 'Keep playing', newFarm: 'New farm',
+    prod: {trigo: 'Wheat', zanahoria: 'Carrots', huevo: 'Eggs', leche: 'Milk', queso: 'Cheese'}, sold: n => n + ' sold', gSave: r => 'Save up for the Great Fair (' + r + ')',
+    normal: 'Normal mode', challenge: 'Challenge mode', soon: 'Coming soon', language: 'Language',
+    controls: 'Phone: drag your finger to move · PC: WASD or arrow keys',
+    askTitle: 'Start a new farm?', askText: 'You will lose your coins and everything you unlocked.', cancel: 'Cancel', reset: 'Restart',
+    menu: 'Menu', sound: 'Sound', restart: 'Restart game',
+    pad_campo2: 'Wheat field', pad_zanahoria: 'Carrot patch', pad_mochila: 'Big backpack',
+    pad_gallinero: 'Chicken coop', pad_ayudante: 'Hire a helper', pad_botas: 'Speedy boots',
+    pad_vacas: 'Cow barn', pad_queseria: 'Cheese dairy', pad_ayudante2: 'Carrot helper', pad_cajero: 'Hire a cashier', pad_lechero: 'Barn helper', pad_hipica: 'Riding stable', stable: 'Stables', gHay: 'Bring wheat to the stable feeder', gHcoins: 'Collect the coins at the stables', dairy: 'Dairy',
+    up_mochila: 'Backpack', up_velocidad: 'Speed', up_puesto: 'Stand', up_cultivos: 'Crops', lvl: n => 'Lv ' + n, upgrades: 'Upgrades', levelUp: (n, l) => n + ' level ' + l + '!',
+    gMilk: 'Collect the milk from the cows', gDairy: 'Take the milk to the dairy', gCheese: 'Collect the cheese from the dairy',
+    noStock: 'Maybe next time!', thanks: ['Thank you!', 'Yummy!', 'Great!', 'See you!', 'So fresh!'],
+    unlocked: n => n + '!', cap16: 'Capacity 16', faster: 'Faster!',
+    gCoins: 'Collect the coins at the stand', gFull: 'Backpack full! Take it to the stand',
+    gUnlock: n => 'Stand on it to unlock: ' + n, gEggs: 'Collect the eggs from the coop',
+    gDeliver: 'Take your harvest to the stand', gHarvest: 'Walk over the crops to harvest them',
+    gGrowing: 'Your crops are growing…', gNext: (n, r) => 'Next: ' + n + ' (' + r + ')',
+    gDone: 'Fair celebrated! Free play', soonCows: 'Coming soon: cows and cheese', stand: 'Stand',
+  },
+};
+let lang = (() => { try { const l = localStorage.getItem('villabrote_lang'); if (l === 'es' || l === 'en') return l } catch (e) {} return (navigator.language || '').toLowerCase().startsWith('es') ? 'es' : 'en' })();
+const tr = k => TXT[lang][k];
+const padName = p => p.k ? tr('up_' + p.k) + ' · ' + (p.max ? 'MAX' : tr('lvl')(p.level)) : tr('pad_' + p.id);
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.title = tr('title');
+  document.querySelectorAll('[data-t]').forEach(e => e.textContent = tr(e.dataset.t));
+  document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
+  [['home', 'menu'], ['snd', 'sound'], ['rst', 'restart']].forEach(([id, k]) => document.getElementById(id).setAttribute('aria-label', tr(k)));
+}
+
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const dist = (a, b, c, d) => Math.hypot(a - c, b - d);
+const rnd = (a, b) => a + Math.random() * (b - a);
+
+// ---------- state ----------
+let S, P, tiles = [], cust = [], queue = [], helpers = [], hens = [], cows = [], dairyT = 0, riders = [], rqueue = [], horses = [], rspawnT = 3;
+let flyers = [], floats = [], confetti = [];
+let mode = 'normal', spawnT = 1, padT = 0, padLock = false, cd = {h: 0, d: 0, c: 0, p: 0, e: 0, m: 0, q: 0, k: 0, cash: 0, f: 0, hc: 0}, time = 0, saveT = 0, playing = false;
+const fresh = () => ({money: 0, coins: 0, done: [], paid: {}, shelf: {trigo: 0, zanahoria: 0, huevo: 0, leche: 0, queso: 0}, stack: [], px: 600, py: 520, tray: 0, fin: false, milk: 0, dIn: 0, dOut: 0, made: 0, milked: 0, taken: 0, lv: {}, hay: 0, hcoins: 0, rides: 0, playT: 0, endT: 0, earned: 0, served: 0, sold: {}});
+const done = id => S.done.includes(id);
+const lv = k => (S.lv && S.lv[k]) || 0;
+const capacity = () => done('mochila') ? 16 + 4 * lv('mochila') : 8;
+const speed = () => done('botas') ? 300 + 20 * lv('velocidad') : 215;
+const shelfMax = () => 20 + 10 * lv('puesto');
+const growMul = () => 1 - .15 * lv('cultivos');
+function upgradePads() {
+  if (!done('botas')) return [];
+  return UPS.map(u => { const l = lv(u.k); return l >= u.prices.length ? {...u, max: true, level: l + 1} : {...u, up: true, id: 'up_' + u.k + '_' + (l + 1), price: u.prices[l], level: l + 2} });
+}
+const products = () => ['trigo', ...(done('zanahoria') ? ['zanahoria'] : []), ...(done('gallinero') ? ['huevo'] : []), ...(done('vacas') ? ['leche'] : []), ...(done('queseria') ? ['queso'] : [])];
+const fieldOn = f => !f.req || done(f.req);
+const serial = () => ({...S, px: P.x, py: P.y});
+
+function loadLS() { try { return JSON.parse(localStorage.getItem('villabrote_v1')) } catch (e) { return null } }
+function saveLS() { try { localStorage.setItem('villabrote_v1', JSON.stringify(serial())) } catch (e) {} }
+
+function start(d) {
+  const saved = (d && d.S) || loadLS();
+  S = Object.assign(fresh(), saved || {});
+  S.shelf = Object.assign({trigo: 0, zanahoria: 0, huevo: 0, leche: 0, queso: 0}, S.shelf || {});
+  P = {x: S.px, y: S.py, dir: 1, moving: false, pend: 0};
+  tiles = [];
+  FIELDS.forEach(f => { for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) tiles.push({f, x: f.cx + (i - 1) * TS, y: f.cy + (j - 1) * TS, g: 1}) });
+  cust = []; queue = []; flyers = []; floats = []; confetti = [];
+  helpers = Object.keys(HELPERS).filter(done).map(makeHelper);
+  hens = done('gallinero') ? makeHens() : [];
+  cows = done('vacas') ? makeCows() : []; dairyT = 0;
+  horses = done('hipica') ? makeHorses() : []; riders = []; rqueue = [];
+  window.claude?.hot?.snapshot?.(() => ({S: serial()}));
+  updHud();
+}
+const makeHelper = id => ({id, ...HELPERS[id], x: HELPERS[id].home.x, y: HELPERS[id].home.y, st: '', carry: [], cd: 0, dir: 1, moving: false});
+const makeHorses = () => [0, 1].map(i => ({x: 1200 + i * 60, y: 465, gx: 1200 + i * 60, gy: 465, dir: i ? -1 : 1, st: 'idle', t: 0, rider: null}));
+const makeCows = () => [0, 1].map(i => ({x: 370 + i * 60, y: 960, tx: 400, ty: 960, dir: i ? -1 : 1, t: rnd(0, 3)}));
+const makeHens = () => [0, 1, 2].map(i => ({x: 760 + i * 30, y: 810, tx: 800, ty: 810, dir: 1, t: rnd(0, 2)}));
+
+// ---------- audio ----------
+let ac = null, muted = false; const last = {};
+function snd(key, f, d = .08, type = 'sine', v = .07, slide = 0) {
+  if (!ac || muted) return;
+  if (last[key] && ac.currentTime - last[key] < .045) return;
+  last[key] = ac.currentTime;
+  const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+  o.type = type; o.frequency.setValueAtTime(f, t);
+  if (slide) o.frequency.exponentialRampToValueAtTime(f * slide, t + d);
+  g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+  o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d + .02);
+}
+function fanfare() { if (!ac || muted) return; [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => snd('fan' + i, f, .18, 'triangle', .09), i * 90)) }
+function initAudio() { try { if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)(); ac.resume?.() } catch (e) {} }
+
+// ---------- input ----------
+const keys = {}; let joy = null;
+addEventListener('keydown', e => { keys[e.key.toLowerCase()] = true; initAudio() });
+addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false });
+cv.addEventListener('pointerdown', e => { initAudio(); joy = {id: e.pointerId, ox: e.clientX, oy: e.clientY, x: e.clientX, y: e.clientY}; cv.setPointerCapture?.(e.pointerId) });
+cv.addEventListener('pointermove', e => { if (joy && e.pointerId === joy.id) { joy.x = e.clientX; joy.y = e.clientY } });
+const endJoy = e => { if (joy && e.pointerId === joy.id) joy = null };
+cv.addEventListener('pointerup', endJoy); cv.addEventListener('pointercancel', endJoy);
+function inputVec() {
+  let x = 0, y = 0;
+  if (keys.a || keys.arrowleft) x--; if (keys.d || keys.arrowright) x++;
+  if (keys.w || keys.arrowup) y--; if (keys.s || keys.arrowdown) y++;
+  if (joy) { const dx = joy.x - joy.ox, dy = joy.y - joy.oy, l = Math.hypot(dx, dy); if (l > 6) { const k = Math.min(1, l / 55); x = dx / l * k; y = dy / l * k } }
+  const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l }
+  return {x, y};
+}
+
+// ---------- helpers ----------
+function fly(item, x0, y0, to, d = .35, s = 1, done) { flyers.push({item, x0, y0, to, t: 0, d, s, done}) }
+function float(txt, x, y, col = '#fff') { floats.push({txt, x, y, t: 0, col}) }
+function burst(x, y) { const C = ['#f5bd2e', '#e0662e', '#5b8fd6', '#e889b5', '#7cc35a', '#fff']; for (let i = 0; i < 40; i++) confetti.push({x, y, vx: rnd(-160, 160), vy: rnd(-300, -80), c: C[i % 6], t: 0, r: rnd(0, 6)}) }
+function moveTo(o, tx, ty, sp, dt) {
+  const dx = tx - o.x, dy = ty - o.y, l = Math.hypot(dx, dy);
+  o.moving = l > 2;
+  if (l < 1) return true;
+  const st = Math.min(l, sp * dt); o.x += dx / l * st; o.y += dy / l * st;
+  if (Math.abs(dx) > 1) o.dir = Math.sign(dx);
+  return l <= sp * dt;
+}
+function obstacles() {
+  const o = [{x: 476, y: 322, w: 248, h: 70}];
+  if (done('gallinero')) o.push({x: 690, y: 730, w: 220, h: 140});
+  if (done('ayudante')) o.push({x: 150, y: 525, w: 80, h: 45});
+  if (done('vacas')) o.push({x: 320, y: 900, w: 160, h: 100});
+  if (done('queseria')) o.push({x: 590, y: 905, w: 120, h: 65});
+  if (done('hipica')) o.push({x: HIP.x, y: HIP.y, w: HIP.w, h: HIP.h});
+  return o;
+}
+function collide(o, r) {
+  for (const b of obstacles()) {
+    const cx = clamp(o.x, b.x, b.x + b.w), cy = clamp(o.y, b.y, b.y + b.h);
+    const dx = o.x - cx, dy = o.y - cy, d = Math.hypot(dx, dy);
+    if (d < r) { if (d > .01) { o.x = cx + dx / d * r; o.y = cy + dy / d * r } else o.y = b.y + b.h + r }
+  }
+  o.x = clamp(o.x, 40, W - 40); o.y = clamp(o.y, 150, H - 40);
+}
+function nearestRipe(x, y, types) {
+  let best = null, bd = 1e9;
+  for (const t of tiles) if (fieldOn(t.f) && t.g >= 1 && types.includes(t.f.type)) { const d = dist(x, y, t.x, t.y); if (d < bd) { bd = d; best = t } }
+  return best;
+}
+
+// ---------- update ----------
+function update(dt) {
+  time += dt;
+  if (!done('feria')) S.playT = (S.playT || 0) + dt;
+  for (const k in cd) cd[k] -= dt;
+  // player
+  const v = inputVec();
+  P.moving = Math.hypot(v.x, v.y) > .05;
+  P.x += v.x * speed() * dt; P.y += v.y * speed() * dt;
+  if (Math.abs(v.x) > .1) P.dir = Math.sign(v.x);
+  collide(P, 16);
+  const cap = capacity();
+
+  // crops
+  for (const t of tiles) {
+    if (!fieldOn(t.f)) continue;
+    if (t.g < 1) t.g = Math.min(1, t.g + dt / (GROW[t.f.type] * growMul()));
+    else if (S.stack.length < cap && cd.h <= 0 && dist(P.x, P.y, t.x, t.y) < 38) {
+      t.g = 0; S.stack.push(t.f.type); P.pend++; cd.h = .05;
+      fly(t.f.type, t.x, t.y - 10, () => ({x: P.x, y: P.y - 50 - (S.stack.length - 1) * 8}), .25, 1, () => P.pend--);
+      snd('h', 520 + S.stack.length * 25, .07, 'triangle', .06);
+    }
+  }
+  // eggs
+  if (done('gallinero')) {
+    S.tray = Math.min(12, S.tray + dt / 3.5);
+    if (S.tray >= 1 && S.stack.length < cap && cd.e <= 0 && dist(P.x, P.y, TRAY.x, TRAY.y) < 55) {
+      S.tray -= 1; S.stack.push('huevo'); P.pend++; cd.e = .08;
+      fly('huevo', TRAY.x, TRAY.y, () => ({x: P.x, y: P.y - 50 - (S.stack.length - 1) * 8}), .25, 1, () => P.pend--);
+      snd('h', 620 + S.stack.length * 25, .07, 'triangle', .06);
+    }
+    for (const h of hens) {
+      h.t -= dt;
+      if (h.t < 0) { h.tx = rnd(710, 890); h.ty = rnd(785, 860); h.t = rnd(1, 3) }
+      moveTo(h, h.tx, h.ty, 30, dt);
+    }
+  }
+  // cows -> milk
+  if (done('vacas')) {
+    S.milk = Math.min(10, S.milk + dt / 4);
+    if (S.milk >= 1 && S.stack.length < cap && cd.m <= 0 && dist(P.x, P.y, MILK.x, MILK.y) < 50) {
+      S.milk -= 1; S.milked++; S.stack.push('leche'); P.pend++; cd.m = .08;
+      fly('leche', MILK.x, MILK.y - 6, () => ({x: P.x, y: P.y - 50 - (S.stack.length - 1) * 8}), .25, 1, () => P.pend--);
+      snd('h', 660 + S.stack.length * 25, .07, 'triangle', .06);
+    }
+    for (const c of cows) {
+      c.t -= dt;
+      if (c.t < 0) { c.tx = rnd(345, 455); c.ty = rnd(935, 990); c.t = rnd(2, 5) }
+      moveTo(c, c.tx, c.ty, 18, dt);
+    }
+  }
+  // dairy: milk -> cheese
+  if (done('queseria')) {
+    if (cd.q <= 0 && S.dIn < DAIRY_MAX && dist(P.x, P.y, DIN.x, DIN.y) < 46) {
+      const i = S.stack.lastIndexOf('leche');
+      if (i >= 0) { S.stack.splice(i, 1); S.dIn++; cd.q = .08; fly('leche', P.x, P.y - 50 - i * 8, DIN, .3); snd('d', 420 + S.dIn * 15, .06, 'square', .035) }
+    }
+    if (S.dIn > 0 && S.dOut < DAIRY_MAX) {
+      dairyT += dt;
+      if (dairyT >= CHEESE_T) { dairyT = 0; S.dIn--; S.dOut++; S.made++; float('+1', DOUT.x, DOUT.y - 30, '#ffe58a'); snd('ch', 740, .12, 'triangle', .06, 1.3) }
+    } else if (!S.dIn) dairyT = 0;
+    if (S.dOut >= 1 && S.stack.length < cap && cd.k <= 0 && dist(P.x, P.y, DOUT.x, DOUT.y) < 46) {
+      S.dOut--; S.taken++; S.stack.push('queso'); P.pend++; cd.k = .08;
+      fly('queso', DOUT.x, DOUT.y - 6, () => ({x: P.x, y: P.y - 50 - (S.stack.length - 1) * 8}), .25, 1, () => P.pend--);
+      snd('h', 700 + S.stack.length * 25, .07, 'triangle', .06);
+    }
+  }
+  // deposit at stall
+  if (S.stack.length && cd.d <= 0 && dist(P.x, P.y, DZ.x, DZ.y) < 52) {
+    for (let i = S.stack.length - 1; i >= 0; i--) {
+      const it = S.stack[i];
+      if (S.shelf[it] < shelfMax()) {
+        S.stack.splice(i, 1); S.shelf[it]++; cd.d = .07;
+        fly(it, P.x, P.y - 50 - i * 8, () => crate(it), .3);
+        snd('d', 380 + S.shelf[it] * 12, .06, 'square', .035);
+        break;
+      }
+    }
+  }
+  // collect coins
+  if (S.coins > 0 && cd.c <= 0 && dist(P.x, P.y, CS.x, CS.y) < 58) {
+    const n = Math.min(S.coins, Math.max(1, Math.ceil(S.coins / 12)));
+    S.coins -= n; S.money += n; cd.c = .035;
+    fly('moneda', CS.x, CS.y - 10, () => ({x: P.x, y: P.y - 30}), .25, .9);
+    snd('c', 1200 + Math.random() * 200, .06, 'sine', .06); updHud();
+  }
+  // pads
+  const vis = [...visiblePads(), ...upgradePads().filter(p => p.up)];
+  let on = null;
+  for (const p of vis) if (Math.abs(P.x - p.x) < 40 && Math.abs(P.y - p.y) < 40) on = p;
+  if (!on) padLock = false;
+  if (on && S.money > 0 && !padLock) {
+    padT += dt;
+    if (padT > .25 && cd.p <= 0) {
+      const rem = on.price - (S.paid[on.id] || 0);
+      const n = Math.min(S.money, rem, Math.max(1, Math.ceil(on.price / 30)));
+      S.money -= n; S.paid[on.id] = (S.paid[on.id] || 0) + n; cd.p = .04;
+      fly('moneda', P.x, P.y - 30, () => ({x: on.x, y: on.y}), .2, .8);
+      snd('p', 700 + (S.paid[on.id] / on.price) * 600, .05, 'sine', .05); updHud();
+      if (S.paid[on.id] >= on.price) unlock(on);
+    }
+  } else padT = 0;
+
+  // customers
+  spawnT -= dt;
+  // more neighbours as the farm grows: faster arrivals and a longer queue
+  const prog = S.done.length, maxQ = 4 + Math.floor(prog / 4);
+  if (spawnT <= 0) { spawnT = rnd(2.2, 4.2) / (1 + .12 * prog); if (queue.length < maxQ) spawnCustomer() }
+  for (const c of cust) updCustomer(c, dt);
+  cust = cust.filter(c => !c.gone);
+  for (const h of helpers) h.kind === 'leche' ? updBarnHelper(h, dt) : updHelper(h, dt);
+  // cashier
+  if (done('cajero') && S.coins > 0 && cd.cash <= 0) {
+    const n = Math.min(S.coins, Math.max(1, Math.ceil(S.coins / 10)));
+    S.coins -= n; S.money += n; cd.cash = .12;
+    fly('moneda', CS.x, CS.y - 10, CASHIER, .25, .8);
+    snd('cash', 1300, .05, 'sine', .025); updHud();
+  }
+
+  // riding stable
+  if (done('hipica')) {
+    if (cd.f <= 0 && S.hay < HAY_MAX && dist(P.x, P.y, FEED.x, FEED.y) < 46) {
+      const i = S.stack.lastIndexOf('trigo');
+      if (i >= 0) { S.stack.splice(i, 1); S.hay++; cd.f = .07; fly('trigo', P.x, P.y - 50 - i * 8, FEED, .3); snd('d', 360 + S.hay * 8, .06, 'square', .035) }
+    }
+    if (S.hcoins > 0 && cd.hc <= 0 && dist(P.x, P.y, HCS.x, HCS.y) < 50) {
+      const n = Math.min(S.hcoins, Math.max(1, Math.ceil(S.hcoins / 12)));
+      S.hcoins -= n; S.money += n; cd.hc = .035;
+      fly('moneda', HCS.x, HCS.y - 10, () => ({x: P.x, y: P.y - 30}), .25, .9);
+      snd('c', 1200 + Math.random() * 200, .06, 'sine', .06); updHud();
+    }
+    rspawnT -= dt;
+    if (rspawnT <= 0) { rspawnT = rnd(4, 7); if (rqueue.length < 4) spawnRider() }
+    for (const r of riders) updRider(r, dt);
+    riders = riders.filter(r => !r.gone);
+    for (const h of horses) updHorse(h, dt);
+  }
+  // fx
+  for (const f of flyers) { f.t += dt; if (f.t >= f.d && !f.fin) { f.fin = true; f.done?.() } }
+  flyers = flyers.filter(f => !f.fin);
+  for (const f of floats) { f.t += dt; f.y -= 30 * dt }
+  floats = floats.filter(f => f.t < 1.3);
+  for (const p of confetti) { p.t += dt; p.vy += 520 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.r += dt * 8 }
+  confetti = confetti.filter(p => p.t < 1.6);
+
+  saveT += dt; if (saveT > 2) { saveT = 0; saveLS() }
+  updGoal();
+}
+
+function visiblePads() {
+  const i = PADS.findIndex(p => !done(p.id));
+  if (i < 0) return [];
+  return PADS.slice(i, i + 2).filter(p => !done(p.id) && (p.id !== 'feria' || PADS[i].id === 'feria'));
+}
+function unlock(p) {
+  if (p.up) {
+    S.lv = {...(S.lv || {}), [p.k]: lv(p.k) + 1}; delete S.paid[p.id]; padLock = true;
+    burst(p.x, p.y); fanfare(); float(tr('levelUp')(tr('up_' + p.k), p.level), p.x, p.y - 50, '#ffe58a');
+    saveLS(); updHud(); return;
+  }
+  S.done.push(p.id);
+  burst(p.x, p.y); fanfare(); float(tr('unlocked')(padName(p)), p.x, p.y - 50, '#ffe58a');
+  if (p.id === 'gallinero') { hens = makeHens(); S.tray = 3 }
+  if (HELPERS[p.id]) helpers.push(makeHelper(p.id));
+  if (p.id === 'vacas') { cows = makeCows(); S.milk = 2 }
+  if (p.id === 'hipica') { horses = makeHorses(); S.hay = 5 }
+  if (p.id === 'mochila') float(tr('cap16'), P.x, P.y - 90);
+  if (p.id === 'botas') float(tr('faster'), P.x, P.y - 90);
+  if (p.id === 'feria') {
+    S.fin = true; S.endT = S.playT;
+    [[930, 230], [1100, 230], [1015, 200]].forEach(([x, y], i) => setTimeout(() => { burst(x, y); fanfare() }, 500 + i * 500));
+    setTimeout(showEnd, 2600);
+  }
+  saveLS(); updHud();
+}
+
+function spawnCustomer() {
+  const sp = SPECIES[Math.random() * SPECIES.length | 0];
+  const all = products(), inStock = all.filter(p => S.shelf[p] > 0), pr = inStock.length ? inStock : all; let tot = 0; const w = pr.map((_, i) => tot += i + 1);
+  const r = Math.random() * tot, want = pr[w.findIndex(x => r < x)];
+  const need = 1 + (Math.random() * (want === 'queso' ? 2 : want === 'huevo' || want === 'leche' ? 3 : 4) | 0);
+  const left = Math.random() < .5;
+  const c = {sp, want, need, got: 0, x: left ? -40 : W + 40, y: 95, dir: left ? 1 : -1, wp: [{x: 600, y: 95}], st: 'in', cd: 0, moving: true, pop: 0};
+  cust.push(c); queue.push(c);
+}
+function updCustomer(c, dt) {
+  c.pop = Math.min(1, c.pop + dt * 4);
+  if (c.wp.length) { if (moveTo(c, c.wp[0].x, c.wp[0].y, 130, dt)) c.wp.shift(); if (!c.wp.length && c.st === 'out') c.gone = true; return }
+  if (c.st !== 'in') return;
+  const i = queue.indexOf(c);
+  const arrived = moveTo(c, 600, 300 - i * 40, 130, dt);
+  if (i === 0 && arrived) {
+    c.dir = 1; c.moving = false; c.cd -= dt;
+    c.wait = S.shelf[c.want] > 0 ? 0 : (c.wait || 0) + dt;
+    const giveUp = c.wait > 15 && c.got < c.need;
+    if (c.cd <= 0 && c.got < c.need && S.shelf[c.want] > 0) {
+      S.shelf[c.want]--; c.got++; c.cd = .3;
+      const cr = crate(c.want);
+      fly(c.want, cr.x, cr.y, () => ({x: c.x, y: c.y - 40}), .3);
+      snd('b', 300, .05, 'triangle', .04);
+    }
+    if ((c.got >= c.need && c.cd <= 0) || giveUp) {
+      const amt = c.got * PRICE[c.want];
+      S.coins += amt; S.earned = (S.earned || 0) + amt;
+      if (c.got) { S.served = (S.served || 0) + 1; S.sold = {...(S.sold || {}), [c.want]: ((S.sold || {})[c.want] || 0) + c.got} }
+      if (amt) for (let k = 0; k < Math.min(6, amt); k++) setTimeout(() => fly('moneda', c.x, c.y - 30, () => CS, .35, .8), k * 60);
+      float(giveUp ? tr('noStock') : tr('thanks')[Math.random() * 5 | 0], c.x, c.y - 75);
+      snd('pay', 880, .12, 'sine', .06, 1.5);
+      c.st = 'out'; queue.splice(i, 1);
+      const out = Math.random() < .5 ? -60 : W + 60;
+      c.wp = [{x: 600, y: 95}, {x: out, y: 95}];
+    }
+  }
+}
+const hTop = h => () => ({x: h.x, y: h.y - 50 - (h.carry.length - 1) * 8});
+function spawnRider() {
+  const r = {sp: SPECIES[Math.random() * SPECIES.length | 0], x: W + 40, y: 95, dir: -1, wp: [{x: HIP.cx, y: 95}], st: 'in', wait: 0, moving: true};
+  riders.push(r); rqueue.push(r);
+}
+function updRider(r, dt) {
+  if (r.st === 'riding') return;
+  if (r.wp.length) { if (moveTo(r, r.wp[0].x, r.wp[0].y, 130, dt)) r.wp.shift(); if (!r.wp.length && r.st === 'out') r.gone = true; return }
+  if (r.st === 'toHorse') { if (moveTo(r, r.horse.x, r.horse.y, 110, dt)) { r.st = 'riding'; r.horse.st = 'ride'; r.horse.t = 0; r.horse.rider = r } return }
+  if (r.st !== 'in') return;
+  const i = rqueue.indexOf(r);
+  if (moveTo(r, HIP.cx, 395 - i * 40, 130, dt) && i === 0) {
+    r.moving = false;
+    const h = horses.find(h => h.st === 'idle');
+    if (h && S.hay >= 1) { S.hay--; h.st = 'wait'; r.horse = h; r.st = 'toHorse'; rqueue.shift() }
+    else if ((r.wait += dt) > 20) { float(tr('noStock'), r.x, r.y - 75); rqueue.shift(); r.st = 'out'; r.wp = [{x: HIP.cx, y: 95}, {x: W + 60, y: 95}] }
+  }
+}
+function updHorse(h, dt) {
+  if (h.st !== 'ride') { h.moving = false; return }
+  h.t += dt;
+  const A = .6, t = h.t, sx = HIP.cx, sy = HIP.cy - HIP.ry, L = (a, b, q) => a + (b - a) * q;
+  let nx, ny;
+  if (t < A) { nx = L(h.gx, sx, t / A); ny = L(h.gy, sy, t / A) }
+  else if (t < A + RIDE_T) { const a = -Math.PI / 2 + (t - A) / RIDE_T * Math.PI * 2; nx = HIP.cx + HIP.rx * Math.cos(a); ny = HIP.cy + HIP.ry * Math.sin(a) }
+  else if (t < 2 * A + RIDE_T) { const q = (t - A - RIDE_T) / A; nx = L(sx, h.gx, q); ny = L(sy, h.gy, q) }
+  else {
+    const r = h.rider; h.st = 'idle'; h.rider = null; h.moving = false; h.dir = h.gx < HIP.cx ? 1 : -1;
+    S.hcoins += RIDE_PRICE; S.rides++; S.earned = (S.earned || 0) + RIDE_PRICE;
+    for (let k = 0; k < 5; k++) fly('moneda', h.x, h.y - 40, HCS, .4 + k * .05, .8);
+    if (r) { float(tr('thanks')[Math.random() * 5 | 0], r.x, r.y - 75); r.st = 'out'; r.y += 4; r.wp = [{x: HIP.cx, y: 395}, {x: HIP.cx, y: 95}, {x: W + 60, y: 95}] }
+    snd('pay', 880, .12, 'sine', .06, 1.5);
+    return;
+  }
+  if (Math.abs(nx - h.x) > .05) h.dir = Math.sign(nx - h.x);
+  h.x = nx; h.y = ny; h.moving = true;
+  if (h.rider) { h.rider.x = h.x; h.rider.y = h.y }
+}
+function updHelper(h, dt) {
+  const k = h.kind; h.cd -= dt;
+  if (h.st !== 'deliver') {
+    if (h.carry.length >= 6) { h.st = 'deliver'; return }
+    const t = nearestRipe(h.x, h.y, [k]);
+    if (!t) { if (h.carry.length) h.st = 'deliver'; else moveTo(h, h.home.x, h.home.y, 90, dt); return }
+    moveTo(h, t.x, t.y + 4, 140, dt);
+    if (dist(h.x, h.y, t.x, t.y + 4) < 14 && h.cd <= 0) {
+      t.g = 0; h.carry.push(k); h.cd = .2;
+      fly(k, t.x, t.y - 10, hTop(h), .25);
+    }
+  } else {
+    const tx = DZ.x + h.dx, ty = DZ.y + 10;
+    moveTo(h, tx, ty, 140, dt);
+    if (dist(h.x, h.y, tx, ty) < 20 && h.cd <= 0) {
+      if (!h.carry.length) { h.st = ''; return }
+      if (S.shelf[k] < shelfMax()) { h.carry.pop(); S.shelf[k]++; h.cd = .15; fly(k, h.x, h.y - 50 - h.carry.length * 8, () => crate(k), .3) }
+    }
+  }
+}
+// barn helper: milk -> dairy, cheese -> stand
+function updBarnHelper(h, dt) {
+  h.cd -= dt;
+  if (!h.carry.length && h.st !== 'milk' && h.st !== 'cheese') h.st = S.dOut >= 1 ? 'cheese' : (S.milk >= 1 && S.dIn < DAIRY_MAX) ? 'milk' : '';
+  const go = (x, y) => { moveTo(h, x, y, 140, dt); return dist(h.x, h.y, x, y) < 16 && h.cd <= 0 };
+  if (h.st === '') { moveTo(h, h.home.x, h.home.y, 90, dt); return }
+  if (h.st === 'milk') {
+    if (go(MILK.x, MILK.y - 24)) { if (S.milk >= 1 && h.carry.length < 6) { S.milk--; h.carry.push('leche'); h.cd = .15; fly('leche', MILK.x, MILK.y - 6, hTop(h), .25) } }
+    if (h.carry.length >= 6 || (S.milk < 1 && dist(h.x, h.y, MILK.x, MILK.y - 24) < 16)) h.st = h.carry.length ? 'toDairy' : '';
+  } else if (h.st === 'cheese') {
+    if (go(DOUT.x, DOUT.y + 24)) { if (S.dOut >= 1 && h.carry.length < 6) { S.dOut--; h.carry.push('queso'); h.cd = .15; fly('queso', DOUT.x, DOUT.y - 6, hTop(h), .25) } }
+    if (h.carry.length >= 6 || (S.dOut < 1 && dist(h.x, h.y, DOUT.x, DOUT.y + 24) < 16)) h.st = h.carry.length ? 'toStand' : '';
+  } else if (h.st === 'toDairy') {
+    if (go(DIN.x, DIN.y + 24) && S.dIn < DAIRY_MAX) { h.carry.pop(); S.dIn++; h.cd = .15; fly('leche', h.x, h.y - 50 - h.carry.length * 8, DIN, .3) }
+    if (!h.carry.length) h.st = '';
+  } else if (h.st === 'toStand') {
+    if (go(DZ.x, DZ.y + 34) && S.shelf.queso < shelfMax()) { h.carry.pop(); S.shelf.queso++; h.cd = .15; fly('queso', h.x, h.y - 50 - h.carry.length * 8, () => crate('queso'), .3) }
+    if (!h.carry.length) h.st = '';
+  }
+}
+
+// ---------- goal / hud ----------
+let goalT = null;
+const goalEl = document.getElementById('goal'), mEl = document.getElementById('m');
+function updHud() { mEl.textContent = S.money }
+function updGoal() {
+  const nextPad = PADS.find(p => !done(p.id)), cap = capacity();
+  const rem = nextPad ? nextPad.price - (S.paid[nextPad.id] || 0) : 0;
+  let g;
+  if (!done('ayudante')) {
+    const r = nearestRipe(P.x, P.y, products().filter(p => p !== 'huevo'));
+    if (S.coins > 0 && !S.stack.length) g = {t: tr('gCoins'), ...CS};
+    else if (S.stack.length >= cap) g = {t: tr('gFull'), ...DZ};
+    else if (nextPad && S.money >= rem && !S.stack.length) g = {t: tr('gUnlock')(padName(nextPad)), x: nextPad.x, y: nextPad.y};
+    else if (S.tray >= 4 && S.stack.length < cap) g = {t: tr('gEggs'), ...TRAY};
+    else if (S.stack.length && (!r || dist(P.x, P.y, r.x, r.y) > 160)) g = {t: tr('gDeliver'), ...DZ};
+    else if (r) g = {t: tr('gHarvest'), x: r.x, y: r.y};
+    else g = {t: tr('gGrowing')};
+  } else if (done('hipica') && S.rides < 3 && S.hay < 2) g = {t: tr('gHay'), ...FEED};
+  else if (done('hipica') && S.hcoins >= 30 && S.rides < 6) g = {t: tr('gHcoins'), ...HCS};
+  else if (!done('lechero') && done('vacas') && S.milked < 3 && S.milk >= 1) g = {t: tr('gMilk'), ...MILK};
+  else if (!done('lechero') && done('queseria') && S.made < 3 && S.stack.includes('leche')) g = {t: tr('gDairy'), ...DIN};
+  else if (!done('lechero') && done('queseria') && S.dOut >= 1 && S.taken < 3) g = {t: tr('gCheese'), ...DOUT};
+  else if (nextPad) {
+    g = {t: nextPad.id === 'feria' ? tr('gSave')(rem) : tr('gNext')(padName(nextPad), rem)};
+    if (S.money >= rem) { g.x = nextPad.x; g.y = nextPad.y }
+  } else g = {t: tr('gDone')};
+  goalT = g;
+  if (goalEl.textContent !== g.t) goalEl.textContent = g.t;
+}
+
+// ---------- drawing primitives ----------
+function ell(x, y, rx, ry) { ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, 7); ctx.fill() }
+function circ(x, y, r) { ell(x, y, r, r) }
+function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fill() }
+function tri(a, b, c, d, e, f) { ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c, d); ctx.lineTo(e, f); ctx.closePath(); ctx.fill() }
+function label(txt, x, y, size = 13, bg = 'rgba(59,42,26,.82)', fg = '#fff') {
+  ctx.font = `600 ${size}px Fredoka, system-ui, sans-serif`;
+  const w = ctx.measureText(txt).width + size * 1.2, h = size * 1.65;
+  ctx.fillStyle = bg; rr(x - w / 2, y - h / 2, w, h, h / 2);
+  ctx.fillStyle = fg; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, x, y + 1);
+}
+
+function drawItem(t, x, y, s = 1) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  if (t === 'trigo') {
+    ctx.strokeStyle = '#b8892a'; ctx.lineWidth = 2;
+    const A = [-.5, -.17, .17, .5];
+    for (const a of A) { ctx.beginPath(); ctx.moveTo(0, 9); ctx.lineTo(Math.sin(a) * 11, -5); ctx.stroke() }
+    for (const a of A) { ctx.save(); ctx.translate(Math.sin(a) * 11, -8); ctx.rotate(a); ctx.fillStyle = '#f3c64d'; ell(0, 0, 3.2, 6); ctx.restore() }
+    ctx.fillStyle = '#8a5a2b'; rr(-5, 1, 10, 3.5, 1.5);
+  } else if (t === 'zanahoria') {
+    ctx.fillStyle = '#48a548'; ell(-3.5, -9, 2.5, 5); ell(3.5, -9, 2.5, 5); ell(0, -11, 2.6, 6);
+    ctx.fillStyle = '#f07f2a'; ctx.beginPath(); ctx.moveTo(-6.5, -5); ctx.quadraticCurveTo(0, -8, 6.5, -5); ctx.lineTo(1, 11); ctx.lineTo(-1, 11); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#c85f17'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-3, 0); ctx.lineTo(0, 0); ctx.moveTo(1, 4); ctx.lineTo(3, 4); ctx.stroke();
+  } else if (t === 'huevo') {
+    ctx.fillStyle = '#fff7e8'; ell(0, 0, 7, 9); ctx.strokeStyle = '#d8c39d'; ctx.lineWidth = 1.3; ctx.stroke();
+    ctx.fillStyle = '#ffffff'; ell(-2.5, -3, 2, 3);
+  } else if (t === 'moneda') {
+    ctx.fillStyle = '#c58a12'; circ(0, 1, 8); ctx.fillStyle = '#f5bd2e'; circ(0, 0, 8); ctx.fillStyle = '#ffd96a'; circ(0, 0, 5.5); ctx.fillStyle = '#fff3c4'; ell(-2.5, -2.5, 1.6, 2.2);
+  } else if (t === 'mochila') {
+    ctx.fillStyle = '#7a4b2a'; rr(-10, -10, 20, 22, 6); ctx.fillStyle = '#a2683d'; rr(-10, -10, 20, 10, 6); ctx.fillStyle = '#f5bd2e'; rr(-2, -2, 4, 4, 1);
+    ctx.strokeStyle = '#5a3519'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, -10, 6, Math.PI, 0); ctx.stroke();
+  } else if (CAPS[t]) {
+    ctx.fillStyle = '#f2c9a0'; circ(0, 2, 10); ctx.fillStyle = CAPS[t]; ctx.beginPath(); ctx.arc(0, -1, 10, Math.PI, 0); ctx.fill(); rr(2, -3, 12, 4, 2);
+    ctx.fillStyle = '#2b1d12'; circ(-3.5, 4, 1.6); circ(3.5, 4, 1.6);
+  } else if (t === 'feria') {
+    for (let i = 0; i < 4; i++) { ctx.fillStyle = i % 2 ? '#fffaf0' : '#e0662e'; ctx.fillRect(-12 + i * 6, -2, 6, 12) }
+    ctx.fillStyle = '#e0662e'; tri(-15, -1, 15, -1, 0, -15); ctx.fillStyle = '#5b8fd6'; tri(0, -15, 0, -24, 7, -20); ctx.fillStyle = '#7a4b2a'; ctx.fillRect(-1, -24, 2, 10);
+  } else if (t === 'caballo') {
+    ctx.fillStyle = '#a0673a'; ctx.beginPath(); ctx.moveTo(-8, 11); ctx.lineTo(-6, -4); ctx.lineTo(2, -11); ctx.lineTo(11, -2); ctx.lineTo(9, 3); ctx.lineTo(2, 0); ctx.lineTo(4, 11); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#4a2e1a'; ctx.beginPath(); ctx.moveTo(-8, 8); ctx.lineTo(-7, -5); ctx.lineTo(1, -12); ctx.lineTo(-3, -2); ctx.closePath(); ctx.fill(); tri(1, -11, 4, -15, 5, -9);
+    ctx.fillStyle = '#111'; circ(4, -5, 1.3);
+  } else if (t === 'puesto') {
+    ctx.fillStyle = '#b9774a'; rr(-11, -2, 22, 12, 3);
+    for (let i = 0; i < 4; i++) { ctx.fillStyle = i % 2 ? '#fffaf0' : '#e0662e'; ctx.fillRect(-12 + i * 6, -12, 6, 8) }
+    ctx.fillStyle = '#f3c64d'; circ(-5, -4, 3); ctx.fillStyle = '#f07f2a'; circ(1, -4, 3); ctx.fillStyle = '#fff7e8'; circ(7, -4, 3);
+  } else if (t === 'cultivo') {
+    ctx.fillStyle = '#8b5a3c'; ell(0, 9, 11, 3.5);
+    ctx.strokeStyle = '#48a548'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(0, 9); ctx.lineTo(0, -4); ctx.stroke();
+    ctx.fillStyle = '#5daa3c'; ell(-6, -5, 6, 3.5); ell(6, -8, 6, 3.5);
+    ctx.fillStyle = '#f5bd2e'; tri(9, 2, 15, 2, 12, -4); ctx.fillRect(10.5, 2, 3, 5);
+  } else if (t === 'leche') {
+    ctx.fillStyle = '#fff'; rr(-5.5, -5, 11, 15, 3.5); rr(-3, -10, 6, 6, 1.5);
+    ctx.fillStyle = '#5b8fd6'; rr(-3.5, -12, 7, 3, 1); rr(-5.5, 1, 11, 4, 1);
+    ctx.strokeStyle = '#c3cfdd'; ctx.lineWidth = 1; ctx.beginPath(); ctx.roundRect(-5.5, -5, 11, 15, 3.5); ctx.stroke();
+  } else if (t === 'queso') {
+    ctx.fillStyle = '#e9a92a'; ctx.beginPath(); ctx.moveTo(-10, 4); ctx.lineTo(10, 4); ctx.lineTo(10, 9); ctx.lineTo(-10, 9); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#ffd65c'; ctx.beginPath(); ctx.moveTo(-10, 4); ctx.lineTo(10, 4); ctx.lineTo(10, -8); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#e9a92a'; circ(4, -1, 2); circ(7, 2, 1.3); circ(-2, 2.5, 1.4);
+  } else if (t === 'vaca') {
+    ctx.fillStyle = '#f4ead8'; tri(-8, -6, -4, -9, -7, -14); tri(8, -6, 4, -9, 7, -14);
+    ctx.fillStyle = '#fff'; ell(-11, -3, 5, 3); ell(11, -3, 5, 3); circ(0, 0, 10);
+    ctx.fillStyle = '#2b2b2b'; ell(-4, -5, 4, 3.5);
+    ctx.fillStyle = '#f2a7b0'; ell(0, 6, 8, 5); ctx.fillStyle = '#c4707c'; circ(-3, 6, 1.3); circ(3, 6, 1.3);
+    ctx.fillStyle = '#2b1d12'; circ(-4, -1, 1.6); circ(4, -1, 1.6);
+  } else if (t === 'botas') {
+    ctx.fillStyle = '#8a4b2a'; rr(-7, -11, 9, 18, 3); rr(-7, 3, 17, 7, 3.5); ctx.fillStyle = '#e0662e'; rr(-7, -11, 9, 4, 2);
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(6, -6); ctx.lineTo(13, -6); ctx.moveTo(8, -1); ctx.lineTo(15, -1); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+const SKIN = {mapache: ['#9a9aa3'], oso: ['#a0714f'], conejo: ['#f4ede2'], zorro: ['#e9803a'], rana: ['#7cc35a'], pato: ['#f7d64a'], humano: ['#f2c9a0']};
+function drawHead(x, hy, k, d) {
+  const c = SKIN[k][0];
+  ctx.fillStyle = c;
+  if (k === 'conejo') { ell(x - 6, hy - 16, 4, 11); ell(x + 6, hy - 16, 4, 11); ctx.fillStyle = '#efb6be'; ell(x - 6, hy - 16, 2, 7); ell(x + 6, hy - 16, 2, 7); ctx.fillStyle = c }
+  if (k === 'oso' || k === 'mapache') { circ(x - 10, hy - 9, 5); circ(x + 10, hy - 9, 5) }
+  if (k === 'zorro') { tri(x - 12, hy - 3, x - 3, hy - 10, x - 11, hy - 20); tri(x + 12, hy - 3, x + 3, hy - 10, x + 11, hy - 20) }
+  if (k === 'rana') { circ(x - 6, hy - 9, 5.5); circ(x + 6, hy - 9, 5.5) }
+  circ(x, hy, 12);
+  if (k === 'mapache') { ctx.fillStyle = '#3a3a42'; rr(x - 11, hy - 4, 22, 8, 4) }
+  if (k === 'zorro') { ctx.fillStyle = '#fff1e0'; ell(x + d * 2, hy + 5, 7, 5) }
+  if (k === 'oso') { ctx.fillStyle = '#d6b08c'; ell(x + d * 2, hy + 5, 6, 4.5) }
+  if (k === 'rana') {
+    ctx.fillStyle = '#fff'; circ(x - 6, hy - 10, 3.4); circ(x + 6, hy - 10, 3.4);
+    ctx.fillStyle = '#222'; circ(x - 6 + d, hy - 10, 1.7); circ(x + 6 + d, hy - 10, 1.7);
+    ctx.strokeStyle = '#3e7d2c'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(x + d * 2, hy + 2, 5, .2, Math.PI - .2); ctx.stroke();
+  } else {
+    ctx.fillStyle = k === 'mapache' ? '#fff' : '#2b1d12';
+    circ(x - 4.5 + d * 2, hy, k === 'mapache' ? 2.6 : 1.9); circ(x + 4.5 + d * 2, hy, k === 'mapache' ? 2.6 : 1.9);
+    if (k === 'mapache') { ctx.fillStyle = '#222'; circ(x - 4.5 + d * 2.5, hy, 1.3); circ(x + 4.5 + d * 2.5, hy, 1.3) }
+  }
+  if (k === 'pato') { ctx.fillStyle = '#f08a24'; ell(x + d * 3, hy + 6, 7, 3.5) }
+  if (k === 'oso' || k === 'zorro') { ctx.fillStyle = '#2b1d12'; circ(x + d * 2.5, hy + 3.5, 1.8) }
+  ctx.fillStyle = 'rgba(240,110,110,.35)'; circ(x - 8 + d, hy + 4, 2.6); circ(x + 8 + d, hy + 4, 2.6);
+}
+function drawChar(x, y, o, moving, d) {
+  const ph = time * 13 + x * .05, bob = moving ? Math.abs(Math.sin(ph)) * 3 : Math.sin(time * 2 + x) * .6, step = moving ? Math.sin(ph) : 0;
+  ctx.fillStyle = 'rgba(0,0,0,.18)'; ell(x, y, 15, 5.5);
+  ctx.fillStyle = o.legs || '#4a3b5c'; ell(x - 6, y - 3 + step * 2.5, 5, 4); ell(x + 6, y - 3 - step * 2.5, 5, 4);
+  const by = y - 15 - bob;
+  ctx.fillStyle = o.shirt; rr(x - 12, by - 11, 24, 21, 9);
+  if (o.overall) { ctx.fillStyle = o.overall; rr(x - 9, by - 3, 18, 13, 5); rr(x - 8, by - 11, 3, 9, 1.5); rr(x + 5, by - 11, 3, 9, 1.5) }
+  ctx.fillStyle = SKIN[o.k][0]; circ(x - 13, by + 1 - step * 2, 4); circ(x + 13, by + 1 + step * 2, 4);
+  const hy = by - 21;
+  drawHead(x, hy, o.k, d);
+  if (o.hat === 'paja') {
+    ctx.fillStyle = '#6b4226'; ctx.beginPath(); ctx.arc(x, hy - 1, 12.5, Math.PI * 1.05, Math.PI * 1.95); ctx.fill();
+    ctx.fillStyle = '#e8c35a'; ell(x, hy - 9, 21, 6.5); ctx.fillStyle = '#f2d377'; ell(x, hy - 13, 11, 7.5); ctx.fillStyle = '#d9534f'; rr(x - 11, hy - 12, 22, 3.5, 1.5);
+  } else if (o.hat === 'gorra') {
+    ctx.fillStyle = o.cap || '#3aa35b'; ctx.beginPath(); ctx.arc(x, hy - 3, 12.5, Math.PI, 0); ctx.fill(); ell(x + d * 9, hy - 3, 8, 3);
+  }
+}
+function drawStack(x, y, arr, n, full) {
+  for (let i = 0; i < n; i++) drawItem(arr[i], x, y - 50 - i * 8, .95);
+  if (full) label('MAX', x, y - 66 - n * 8, 11, '#d9534f');
+}
+function drawHen(h) {
+  const b = Math.abs(Math.sin(time * 9 + h.x)) * (h.moving ? 2 : 0);
+  ctx.fillStyle = 'rgba(0,0,0,.15)'; ell(h.x, h.y, 10, 3.5);
+  ctx.strokeStyle = '#e39a2d'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(h.x - 3, h.y - 5); ctx.lineTo(h.x - 3, h.y); ctx.moveTo(h.x + 3, h.y - 5); ctx.lineTo(h.x + 3, h.y); ctx.stroke();
+  ctx.fillStyle = '#fffdf6'; ell(h.x, h.y - 9 - b, 10, 7.5); ell(h.x - h.dir * 8, h.y - 12 - b, 4, 5);
+  ctx.fillStyle = '#fff'; circ(h.x + h.dir * 7, h.y - 16 - b, 5);
+  ctx.fillStyle = '#e04848'; circ(h.x + h.dir * 7, h.y - 22 - b, 2.5); circ(h.x + h.dir * 5, h.y - 21 - b, 2);
+  ctx.fillStyle = '#f0a020'; tri(h.x + h.dir * 11, h.y - 17 - b, h.x + h.dir * 16, h.y - 15 - b, h.x + h.dir * 11, h.y - 13 - b);
+  ctx.fillStyle = '#222'; circ(h.x + h.dir * 8.5, h.y - 17 - b, 1.2);
+}
+function drawHorse(h) {
+  const x = h.x, y = h.y, d = h.dir, st = h.moving ? Math.sin(time * 14 + x) * 3 : 0;
+  ctx.fillStyle = 'rgba(0,0,0,.16)'; ell(x, y, 22, 6);
+  ctx.fillStyle = '#5a3a22'; rr(x - 14, y - 12 + st, 5, 12, 2); rr(x - 6, y - 12 - st, 5, 12, 2); rr(x + 4, y - 12 + st, 5, 12, 2); rr(x + 11, y - 12 - st, 5, 12, 2);
+  ctx.fillStyle = '#4a2e1a'; ell(x - d * 20, y - 16 + st * .3, 4, 9);
+  ctx.fillStyle = '#a0673a'; ell(x, y - 19, 19, 10);
+  ctx.beginPath(); ctx.moveTo(x + d * 9, y - 25); ctx.lineTo(x + d * 17, y - 41); ctx.lineTo(x + d * 24, y - 37); ctx.lineTo(x + d * 17, y - 17); ctx.closePath(); ctx.fill();
+  ell(x + d * 24, y - 38, 8, 5.5); ctx.fillStyle = '#7a4b2a'; ell(x + d * 30, y - 36, 3.5, 3.5);
+  ctx.fillStyle = '#4a2e1a'; ell(x + d * 14, y - 32, 3, 9); tri(x + d * 19, y - 42, x + d * 21, y - 49, x + d * 23, y - 42);
+  ctx.fillStyle = '#111'; circ(x + d * 24, y - 40, 1.4);
+  ctx.fillStyle = '#d9534f'; rr(x - 7, y - 30, 14, 8, 3);
+  if (h.rider) { const r = h.rider; ctx.fillStyle = r.sp.shirt; rr(x - 9, y - 44, 18, 16, 7); drawHead(x, y - 54, r.sp.k, d) }
+}
+function drawCow(c) {
+  const x = c.x, y = c.y, d = c.dir, st = c.moving ? Math.sin(time * 8 + x) * 2 : 0;
+  ctx.fillStyle = 'rgba(0,0,0,.16)'; ell(x, y, 22, 6);
+  ctx.fillStyle = '#4a3b30'; rr(x - 13, y - 10 + st, 5, 10, 2); rr(x - 5, y - 10 - st, 5, 10, 2); rr(x + 3, y - 10 + st, 5, 10, 2); rr(x + 10, y - 10 - st, 5, 10, 2);
+  ctx.fillStyle = '#fff'; ell(x, y - 17, 19, 11);
+  ctx.fillStyle = '#2b2b2b'; ell(x - 6, y - 20, 6, 4.5); ell(x + 7, y - 14, 4.5, 3.5);
+  ctx.fillStyle = '#f2a7b0'; ell(x - d * 2, y - 8, 5, 3);
+  ctx.strokeStyle = '#ddd'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - d * 18, y - 20); ctx.quadraticCurveTo(x - d * 24, y - 14, x - d * 22, y - 8); ctx.stroke();
+  const hx = x + d * 18, hy = y - 24;
+  ctx.fillStyle = '#f4ead8'; tri(hx - 6, hy - 6, hx - 3, hy - 8, hx - 6, hy - 13); tri(hx + 6, hy - 6, hx + 3, hy - 8, hx + 6, hy - 13);
+  ctx.fillStyle = '#fff'; ell(hx - 9, hy - 2, 4, 2.5); ell(hx + 9, hy - 2, 4, 2.5); circ(hx, hy, 8.5);
+  ctx.fillStyle = '#f2a7b0'; ell(hx + d * 2, hy + 5, 6.5, 4); ctx.fillStyle = '#c4707c'; circ(hx + d * 2 - 2.5, hy + 5, 1); circ(hx + d * 2 + 2.5, hy + 5, 1);
+  ctx.fillStyle = '#2b1d12'; circ(hx - 3 + d, hy - 1, 1.5); circ(hx + 3 + d, hy - 1, 1.5);
+}
+function drawDairy() {
+  const x = 650, y = 970;
+  ctx.fillStyle = 'rgba(0,0,0,.15)'; ell(x, y, 66, 10);
+  ctx.fillStyle = '#fff4d6'; rr(x - 60, y - 58, 120, 58, 4);
+  ctx.fillStyle = '#5b8fd6'; tri(x - 70, y - 54, x + 70, y - 54, x, y - 96);
+  ctx.fillStyle = '#8a5a2b'; rr(x + 30, y - 98, 12, 26, 2);
+  if (S.dIn > 0) { ctx.fillStyle = 'rgba(255,255,255,.75)'; const k = (time * .7) % 1; circ(x + 36 + k * 6, y - 104 - k * 24, 5 + k * 5); circ(x + 34 - k * 4, y - 112 - ((k + .5) % 1) * 24, 4 + k * 4) }
+  ctx.fillStyle = '#7a4b2a'; rr(x - 10, y - 30, 20, 30, 3);
+  ctx.fillStyle = '#9cd3f0'; rr(x - 48, y - 42, 22, 16, 2); rr(x + 26, y - 42, 22, 16, 2);
+  label(tr('dairy'), x, y - 64, 11, '#f5bd2e', '#3b2a1a');
+  if (S.dIn > 0 && S.dOut < DAIRY_MAX) {
+    ctx.fillStyle = 'rgba(59,42,26,.8)'; rr(x - 32, y - 132, 64, 10, 5);
+    ctx.fillStyle = '#ffd65c'; rr(x - 30, y - 130, 60 * Math.min(1, dairyT / CHEESE_T), 6, 3);
+  }
+}
+function drawTree(x, y, s) {
+  ctx.fillStyle = 'rgba(0,0,0,.16)'; ell(x, y, 26 * s, 8 * s);
+  ctx.fillStyle = '#7a4b2a'; rr(x - 5 * s, y - 26 * s, 10 * s, 26 * s, 3);
+  ctx.fillStyle = '#3f8a3a'; circ(x, y - 42 * s, 26 * s); ctx.fillStyle = '#56a64a'; circ(x - 8 * s, y - 50 * s, 18 * s); circ(x + 10 * s, y - 44 * s, 16 * s);
+  ctx.fillStyle = '#e04848'; circ(x - 10 * s, y - 38 * s, 3 * s); circ(x + 9 * s, y - 52 * s, 3 * s);
+}
+
+// decor (deterministic)
+let seed = 7; const srnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const TREES = [], FLOWERS = [], TUFTS = [];
+for (let x = 30; x < W; x += 75) { TREES.push([x + srnd() * 20, 30 + srnd() * 10, .9 + srnd() * .3]); TREES.push([x + srnd() * 20, H - 5 + srnd() * 10, .9 + srnd() * .3]) }
+for (let y = 190; y < H - 40; y += 80) { TREES.push([25 + srnd() * 10, y + srnd() * 20, .9 + srnd() * .3]); TREES.push([W - 25 - srnd() * 10, y + srnd() * 20, .9 + srnd() * .3]) }
+[[470, 215], [1100, 870], [160, 880], [990, 980], [250, 1010], [900, 1015]].forEach(p => TREES.push([p[0], p[1], 1.1]));
+for (let i = 0; i < 90; i++) FLOWERS.push([srnd() * W, 150 + srnd() * (H - 150), ['#fff', '#ffd23f', '#ff8fb1', '#b38cff'][i % 4]]);
+for (let i = 0; i < 160; i++) TUFTS.push([srnd() * W, srnd() * H]);
+
+function drawGround() {
+  ctx.fillStyle = '#7cbf5a'; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = '#6aad4a'; ctx.lineWidth = 2;
+  for (const [x, y] of TUFTS) { ctx.beginPath(); ctx.moveTo(x - 4, y - 5); ctx.lineTo(x, y); ctx.lineTo(x + 4, y - 5); ctx.stroke() }
+  for (const [x, y, c] of FLOWERS) { ctx.fillStyle = c; circ(x, y, 2.6); ctx.fillStyle = '#f5bd2e'; circ(x, y, 1) }
+  // road + path
+  ctx.fillStyle = '#e6d19a'; ctx.fillRect(0, 62, W, 70); ctx.fillStyle = '#d8bf82'; ctx.fillRect(0, 128, W, 4);
+  ctx.fillStyle = '#e6d19a'; rr(565, 120, 70, 210, 10);
+  ctx.fillStyle = '#d2b675'; for (let x = 20; x < W; x += 60) rr(x, 95, 26, 4, 2);
+  // fields
+  for (const f of FIELDS) {
+    if (!fieldOn(f)) continue;
+    ctx.fillStyle = '#6e4630'; rr(f.cx - 82, f.cy - 78, 164, 164, 14);
+    ctx.fillStyle = '#8b5a3c'; rr(f.cx - 82, f.cy - 82, 164, 160, 14);
+    ctx.fillStyle = '#7a4c31'; for (let j = -1; j <= 1; j++) rr(f.cx - 70, f.cy + j * TS - 6, 140, 14, 7);
+  }
+  // coop floor + fence
+  if (done('gallinero')) {
+    ctx.fillStyle = '#d9c084'; rr(690, 730, 220, 140, 10);
+    ctx.fillStyle = '#e8d29a'; for (let i = 0; i < 25; i++) rr(700 + (i * 37) % 200, 790 + (i * 23) % 70, 10, 2, 1);
+    ctx.strokeStyle = '#8a5a2b'; ctx.lineWidth = 4; ctx.strokeRect(690, 730, 220, 140);
+    ctx.fillStyle = '#6b4226'; for (let x = 690; x <= 910; x += 27.5) { rr(x - 3, 726, 6, 8, 2); rr(x - 3, 866, 6, 8, 2) }
+    // tray
+    ctx.fillStyle = '#b07a3e'; rr(TRAY.x - 30, TRAY.y - 14, 60, 26, 10); ctx.fillStyle = '#d9a45c'; rr(TRAY.x - 26, TRAY.y - 12, 52, 18, 8);
+    const n = Math.floor(S.tray);
+    for (let i = 0; i < Math.min(n, 8); i++) drawItem('huevo', TRAY.x - 18 + (i % 4) * 12, TRAY.y - 6 + (i >> 2) * -6, .75);
+    if (n) label(String(n), TRAY.x + 40, TRAY.y - 10, 11);
+  }
+  // coming soon plot
+  if (done('gallinero') && !done('vacas') && !visiblePads().some(p => p.id === 'vacas')) {
+    ctx.setLineDash([8, 6]); ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 3; ctx.strokeRect(320, 900, 160, 100); ctx.setLineDash([]);
+    label(tr('soonCows'), 400, 950, 12, 'rgba(255,255,255,.75)', '#3b2a1a');
+  }
+  // great fair grounds
+  if (done('feria')) {
+    ctx.fillStyle = '#f6e7b0'; rr(880, 160, 270, 170, 16);
+    ctx.strokeStyle = '#3b2a1a'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(885, 168); ctx.quadraticCurveTo(1015, 200, 1145, 168); ctx.stroke();
+    const FC = ['#e0662e', '#f5bd2e', '#5b8fd6', '#e889b5', '#7cc35a'];
+    for (let i = 0; i < 13; i++) { const x = 895 + i * 20, y = 168 + Math.sin(i / 12 * Math.PI) * 16; ctx.fillStyle = FC[i % 5]; tri(x - 6, y, x + 6, y, x, y + 12) }
+    [[930, 280, '#e0662e'], [1015, 255, '#5b8fd6'], [1100, 280, '#e889b5']].forEach(([x, y, c]) => {
+      ctx.fillStyle = 'rgba(0,0,0,.15)'; ell(x, y, 34, 7);
+      for (let i = 0; i < 6; i++) { ctx.fillStyle = i % 2 ? '#fffaf0' : c; ctx.fillRect(x - 30 + i * 10, y - 34, 10, 34) }
+      ctx.fillStyle = c; tri(x - 36, y - 32, x + 36, y - 32, x, y - 62); ctx.fillStyle = '#f5bd2e'; circ(x, y - 64, 4);
+    });
+    label(tr('pad_feria'), 1015, 150, 12, '#f5bd2e', '#3b2a1a');
+  } else {
+    ctx.setLineDash([10, 7]); ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(880, 160, 270, 170, 16); ctx.stroke(); ctx.setLineDash([]);
+    if (!visiblePads().some(p => p.id === 'feria')) label(tr('pad_feria'), 1015, 245, 12, 'rgba(255,255,255,.8)', '#3b2a1a');
+  }
+  // riding stable
+  if (done('hipica')) {
+    ctx.fillStyle = '#e6d19a'; rr(HIP.cx - 25, 120, 50, 315, 10);
+    ctx.fillStyle = '#8fca6a'; rr(HIP.x, HIP.y, HIP.w, HIP.h, 14);
+    ctx.strokeStyle = '#e3c68a'; ctx.lineWidth = 36; ctx.beginPath(); ctx.ellipse(HIP.cx, HIP.cy, HIP.rx, HIP.ry, 0, 0, 7); ctx.stroke();
+    ctx.strokeStyle = '#d2b675'; ctx.lineWidth = 2; ctx.setLineDash([6, 8]); ctx.beginPath(); ctx.ellipse(HIP.cx, HIP.cy, HIP.rx, HIP.ry, 0, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(HIP.cx - 30, HIP.y); ctx.lineTo(HIP.x, HIP.y); ctx.lineTo(HIP.x, HIP.y + HIP.h); ctx.lineTo(HIP.x + HIP.w, HIP.y + HIP.h); ctx.lineTo(HIP.x + HIP.w, HIP.y); ctx.lineTo(HIP.cx + 30, HIP.y); ctx.stroke();
+    ctx.fillStyle = '#fff'; for (let yy = HIP.y; yy <= HIP.y + HIP.h; yy += 38) { rr(HIP.x - 3, yy - 4, 6, 8, 2); rr(HIP.x + HIP.w - 3, yy - 4, 6, 8, 2) }
+    label(tr('stable'), HIP.cx, HIP.y - 14, 12, '#f5bd2e', '#3b2a1a');
+    ctx.fillStyle = 'rgba(255,255,255,.22)'; circ(FEED.x, FEED.y, 40); ctx.setLineDash([6, 5]); ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(FEED.x, FEED.y, 40, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = '#8a5a2b'; rr(FEED.x - 26, FEED.y - 12, 52, 24, 6); ctx.fillStyle = '#b07a3e'; rr(FEED.x - 23, FEED.y - 9, 46, 16, 5);
+    if (S.hay > 0) { ctx.fillStyle = '#f0cf6a'; rr(FEED.x - 20, FEED.y - 8 - Math.min(6, S.hay / 5), 40, 10 + Math.min(6, S.hay / 5), 5) }
+    label(S.hay + '/' + HAY_MAX, FEED.x, FEED.y + 26, 10, S.hay ? 'rgba(59,42,26,.82)' : '#d9534f');
+    drawItem('trigo', FEED.x, FEED.y - 32, .9);
+    ctx.fillStyle = 'rgba(255,240,170,.35)'; circ(HCS.x, HCS.y, 30);
+    for (let i = 0; i < Math.min(S.hcoins, 15); i++) drawItem('moneda', HCS.x - 12 + (i % 3) * 12, HCS.y + 6 - Math.floor(i / 3) * 4, .85);
+    if (S.hcoins) label(String(S.hcoins), HCS.x, HCS.y - 34, 12, '#f5bd2e', '#3b2a1a');
+  }
+  // cow pen + milk crate
+  if (done('vacas')) {
+    ctx.fillStyle = '#9fd07a'; rr(320, 900, 160, 100, 10);
+    ctx.fillStyle = '#e8cf7a'; rr(335, 975, 34, 18, 8); rr(345, 968, 22, 12, 6);
+    ctx.strokeStyle = '#8a5a2b'; ctx.lineWidth = 4; ctx.strokeRect(320, 900, 160, 100);
+    ctx.fillStyle = '#6b4226'; for (let x = 320; x <= 480; x += 26.6) { rr(x - 3, 896, 6, 8, 2); rr(x - 3, 996, 6, 8, 2) }
+    ctx.fillStyle = '#8a5a2b'; rr(MILK.x - 24, MILK.y - 12, 48, 26, 6); ctx.fillStyle = '#b07a3e'; rr(MILK.x - 21, MILK.y - 9, 42, 20, 5);
+    const n = Math.floor(S.milk);
+    for (let i = 0; i < Math.min(n, 6); i++) drawItem('leche', MILK.x - 12 + (i % 3) * 12, MILK.y - 2 - (i >= 3 ? 7 : 0), .7);
+    if (n) label(String(n), MILK.x + 32, MILK.y - 12, 11);
+  }
+  // dairy input / output
+  if (done('queseria')) {
+    ctx.fillStyle = 'rgba(255,255,255,.22)'; circ(DIN.x, DIN.y, 30);
+    ctx.setLineDash([6, 5]); ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(DIN.x, DIN.y, 30, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+    drawItem('leche', DIN.x, DIN.y - 2, 1.2);
+    label(S.dIn + '/' + DAIRY_MAX, DIN.x, DIN.y + 38, 10);
+    ctx.fillStyle = '#b07a3e'; rr(DOUT.x - 28, DOUT.y - 14, 56, 26, 10); ctx.fillStyle = '#d9a45c'; rr(DOUT.x - 24, DOUT.y - 12, 48, 18, 8);
+    for (let i = 0; i < Math.min(S.dOut, 6); i++) drawItem('queso', DOUT.x - 14 + (i % 3) * 14, DOUT.y - 4 - (i >= 3 ? 7 : 0), .7);
+    if (S.dOut) label(String(S.dOut), DOUT.x + 38, DOUT.y - 10, 11);
+  }
+  // drop zone
+  ctx.fillStyle = 'rgba(255,255,255,.22)'; circ(DZ.x, DZ.y, 44);
+  ctx.setLineDash([7, 6]); ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(DZ.x, DZ.y, 44, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = '#fff'; const ay = DZ.y + Math.sin(time * 4) * 3; tri(DZ.x - 10, ay - 8, DZ.x + 10, ay - 8, DZ.x, ay - 22); rr(DZ.x - 4, ay - 9, 8, 14, 2);
+  // coin spot
+  ctx.fillStyle = 'rgba(255,240,170,.35)'; circ(CS.x, CS.y, 34);
+  const nc = Math.min(S.coins, 18);
+  for (let i = 0; i < nc; i++) drawItem('moneda', CS.x - 12 + (i % 3) * 12, CS.y + 6 - Math.floor(i / 3) * 4, .85);
+  if (S.coins) label(String(S.coins), CS.x, CS.y - 38, 12, '#f5bd2e', '#3b2a1a');
+  // pads
+  for (const p of visiblePads()) drawPad(p);
+  if (done('botas')) {
+    ctx.fillStyle = 'rgba(255,255,255,.16)'; rr(120, 175, 300, 290, 22);
+    label(tr('upgrades'), 270, 172, 14, '#f5bd2e', '#3b2a1a');
+    for (const p of upgradePads()) p.max ? drawMaxPad(p) : drawPad(p);
+  }
+}
+function drawMaxPad(p) {
+  ctx.fillStyle = 'rgba(255,255,255,.35)'; rr(p.x - 39, p.y - 39, 78, 78, 14);
+  ctx.globalAlpha = .55; drawItem(p.icon, p.x, p.y - 8, 1.6); ctx.globalAlpha = 1;
+  label(padName(p), p.x, p.y - 56, 12, '#3aa35b');
+}
+function drawPad(p) {
+  const paid = S.paid[p.id] || 0, k = paid / p.price, s = 78;
+  const pulse = 1 + Math.sin(time * 4) * .03;
+  ctx.save(); ctx.translate(p.x, p.y); ctx.scale(pulse, pulse);
+  ctx.fillStyle = 'rgba(255,255,255,.3)'; rr(-s / 2, -s / 2, s, s, 14);
+  ctx.save(); ctx.beginPath(); ctx.roundRect(-s / 2, -s / 2, s, s, 14); ctx.clip();
+  ctx.fillStyle = 'rgba(245,189,46,.8)'; ctx.fillRect(-s / 2, s / 2 - s * k, s, s * k); ctx.restore();
+  ctx.setLineDash([9, 6]); ctx.strokeStyle = '#fff'; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.roundRect(-s / 2, -s / 2, s, s, 14); ctx.stroke(); ctx.setLineDash([]);
+  drawItem(p.icon, 0, -8, 1.6);
+  ctx.restore();
+  label(padName(p), p.x, p.y - 56, 12);
+  ctx.font = '700 15px Fredoka, system-ui, sans-serif';
+  const txt = String(p.price - paid), w = ctx.measureText(txt).width + 34;
+  ctx.fillStyle = '#fffaf0'; rr(p.x - w / 2, p.y + 14, w, 22, 11);
+  drawItem('moneda', p.x - w / 2 + 12, p.y + 25, .8);
+  ctx.fillStyle = '#3b2a1a'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(txt, p.x - w / 2 + 23, p.y + 26);
+}
+function drawCrops() {
+  for (const t of tiles) {
+    if (!fieldOn(t.f)) continue;
+    const g = t.g, sw = Math.sin(time * 2 + t.x * .1) * 2;
+    if (t.f.type === 'trigo') {
+      if (g < 1) { ctx.strokeStyle = '#5daa3c'; ctx.lineWidth = 2.5; const h = 4 + g * 12; for (const o of [-6, 0, 6]) { ctx.beginPath(); ctx.moveTo(t.x + o, t.y + 6); ctx.lineTo(t.x + o * 1.2, t.y + 6 - h); ctx.stroke() } }
+      else {
+        for (const o of [-10, -4, 2, 8]) {
+          ctx.strokeStyle = '#c9a23d'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(t.x + o, t.y + 8); ctx.lineTo(t.x + o + sw, t.y - 14); ctx.stroke();
+          ctx.fillStyle = '#f3c64d'; ell(t.x + o + sw, t.y - 18, 3.4, 6.5);
+        }
+      }
+    } else {
+      const s = .4 + g * .6;
+      ctx.fillStyle = '#48a548'; ell(t.x - 5 * s + sw * .5, t.y - 6 * s, 3 * s, 8 * s); ell(t.x + 5 * s + sw * .5, t.y - 6 * s, 3 * s, 8 * s); ell(t.x + sw * .5, t.y - 9 * s, 3.2 * s, 10 * s);
+      if (g >= 1) { ctx.fillStyle = '#f07f2a'; ell(t.x, t.y + 3, 7, 4.5) }
+    }
+  }
+}
+function drawStall() {
+  // counter
+  ctx.fillStyle = 'rgba(0,0,0,.15)'; rr(472, 380, 256, 18, 9);
+  ctx.fillStyle = '#d8a070'; rr(476, 322, 248, 44, 8);
+  ctx.fillStyle = '#b9774a'; rr(476, 356, 248, 36, 6);
+  const C = ['#e0662e', '#fffaf0'];
+  for (let i = 0; i < 12; i++) { ctx.fillStyle = C[i % 2]; ctx.fillRect(480 + i * 20, 360, 20, 18) }
+  ctx.fillStyle = '#9a5f38'; ctx.fillRect(476, 378, 248, 3);
+  for (const p of products()) {
+    const c = crate(p), n = S.shelf[p];
+    ctx.fillStyle = '#8a5a2b'; rr(c.x - 22, c.y - 22, 44, 34, 6); ctx.fillStyle = '#b07a3e'; rr(c.x - 19, c.y - 19, 38, 28, 5);
+    for (let i = 0; i < Math.min(n, 6); i++) drawItem(p, c.x - 11 + (i % 3) * 11, c.y - 2 - (i >= 3 ? 7 : 0), .75);
+    label(String(n), c.x, c.y + 24, 10, n ? 'rgba(59,42,26,.82)' : '#d9534f');
+  }
+  // sign post
+  ctx.fillStyle = '#7a4b2a'; rr(732, 300, 6, 60, 2);
+  ctx.font = '700 13px Fredoka, system-ui'; const sw = ctx.measureText(tr('stand')).width + 18;
+  ctx.fillStyle = '#f5bd2e'; rr(735 - sw / 2, 282, sw, 26, 7);
+  ctx.fillStyle = '#3b2a1a'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(tr('stand'), 735, 296);
+}
+function drawHut() {
+  const x = 190, y = 570;
+  ctx.fillStyle = 'rgba(0,0,0,.15)'; ell(x, y, 50, 10);
+  ctx.fillStyle = '#f1d7a8'; rr(x - 38, y - 44, 76, 44, 4);
+  ctx.fillStyle = '#c0563b'; tri(x - 48, y - 40, x + 48, y - 40, x, y - 78);
+  ctx.fillStyle = '#7a4b2a'; rr(x - 9, y - 26, 18, 26, 3); ctx.fillStyle = '#9cd3f0'; rr(x + 16, y - 34, 14, 12, 2); rr(x - 30, y - 34, 14, 12, 2);
+}
+function drawCoopHouse() {
+  const x = 800, y = 770;
+  ctx.fillStyle = '#c0563b'; rr(x - 34, y - 38, 68, 38, 4);
+  ctx.fillStyle = '#8f3a28'; tri(x - 42, y - 34, x + 42, y - 34, x, y - 64);
+  ctx.fillStyle = '#3b2a1a'; ctx.beginPath(); ctx.arc(x, y - 6, 10, Math.PI, 0); ctx.fill(); ctx.fillRect(x - 10, y - 6, 20, 6);
+  ctx.fillStyle = '#fff'; rr(x - 30, y - 34, 60, 4, 2);
+}
+function drawBubble(c) {
+  const x = c.x, y = c.y - 78, s = c.pop;
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  ctx.fillStyle = '#fffaf0'; rr(-27, -15, 54, 28, 12); tri(-5, 12, 5, 12, 0, 19);
+  ctx.strokeStyle = '#3b2a1a'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(-27, -15, 54, 28, 12); ctx.stroke();
+  drawItem(c.want, -12, -1, .85);
+  ctx.font = '700 13px Fredoka, system-ui'; ctx.fillStyle = '#3b2a1a'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(c.got + '/' + c.need, 9, 0);
+  ctx.restore();
+}
+
+// ---------- render ----------
+let dpr = 1, cw = 0, ch = 0, scale = 1, cam = {x: 0, y: 0, ok: false};
+function resize() {
+  dpr = Math.min(2, window.devicePixelRatio || 1); cw = innerWidth; ch = innerHeight;
+  cv.width = cw * dpr; cv.height = ch * dpr;
+  const m = Math.min(cw, ch), view = clamp(m * .6, 380, 620);
+  scale = m / view;
+}
+addEventListener('resize', resize);
+
+function render() {
+  const vw = cw / scale, vh = ch / scale;
+  const tx = vw >= W ? (W - vw) / 2 : clamp(P.x - vw / 2, 0, W - vw);
+  const ty = vh >= H ? (H - vh) / 2 : clamp(P.y - 40 - vh / 2, 0, H - vh);
+  if (!cam.ok) { cam.x = tx; cam.y = ty; cam.ok = true } else { cam.x += (tx - cam.x) * .15; cam.y += (ty - cam.y) * .15 }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = '#5e9e44'; ctx.fillRect(0, 0, cw, ch);
+  const k = dpr * scale;
+  ctx.setTransform(k, 0, 0, k, -cam.x * k, -cam.y * k);
+  drawGround(); drawCrops();
+
+  const L = [];
+  for (const t of TREES) L.push([t[1], () => drawTree(t[0], t[1], t[2])]);
+  L.push([392, drawStall]);
+  if (done('ayudante')) L.push([570, drawHut]);
+  if (done('vacas')) for (const c of cows) L.push([c.y, () => drawCow(c)]);
+  for (const h of horses) L.push([h.y, () => drawHorse(h)]);
+  if (done('feria')) SPECIES.forEach((sp, i) => { const x = 905 + i * 44, y = 312 - (i % 2) * 14; L.push([y, () => drawChar(x, y, {k: sp.k, shirt: sp.shirt}, true, i % 2 ? -1 : 1)]) });
+  for (const r of riders) if (r.st !== 'riding') L.push([r.y, () => drawChar(r.x, r.y, {k: r.sp.k, shirt: r.sp.shirt}, r.moving, r.dir)]);
+  if (done('queseria')) L.push([970, drawDairy]);
+  if (done('gallinero')) { L.push([770, drawCoopHouse]); for (const h of hens) L.push([h.y, () => drawHen(h)]) }
+  for (const c of cust) L.push([c.y, () => { drawChar(c.x, c.y, {k: c.sp.k, shirt: c.sp.shirt}, c.moving, c.dir); if (c.st === 'in') drawBubble(c) }]);
+  for (const h of helpers) L.push([h.y, () => { drawChar(h.x, h.y, {k: 'humano', shirt: '#f5f0e0', overall: h.cap, hat: 'gorra', cap: h.cap}, h.moving, h.dir); drawStack(h.x, h.y, h.carry, h.carry.length) }]);
+  if (done('cajero')) L.push([CASHIER.y, () => drawChar(CASHIER.x, CASHIER.y, {k: 'humano', shirt: '#fff', overall: '#3b2a1a', hat: 'gorra', cap: CAPS.cajero}, false, -1)]);
+  L.push([P.y, () => {
+    drawChar(P.x, P.y, {k: 'humano', shirt: '#d9534f', overall: '#3b6fb6', hat: 'paja'}, P.moving, P.dir);
+    drawStack(P.x, P.y, S.stack, Math.max(0, S.stack.length - P.pend), S.stack.length >= capacity());
+  }]);
+  L.sort((a, b) => a[0] - b[0]).forEach(e => e[1]());
+
+  for (const f of flyers) {
+    const q = Math.min(1, f.t / f.d), to = typeof f.to === 'function' ? f.to() : f.to;
+    const e = q * q * (3 - 2 * q);
+    drawItem(f.item, f.x0 + (to.x - f.x0) * e, f.y0 + (to.y - f.y0) * e - Math.sin(q * Math.PI) * 40, f.s);
+  }
+  for (const f of floats) { ctx.globalAlpha = Math.min(1, 2.6 - f.t * 2); label(f.txt, f.x, f.y, 14, 'rgba(59,42,26,.85)', f.col); ctx.globalAlpha = 1 }
+  for (const p of confetti) { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.fillStyle = p.c; ctx.fillRect(-4, -2.5, 8, 5); ctx.restore() }
+
+  // goal arrow
+  if (goalT && goalT.x != null) {
+    const sx = (goalT.x - cam.x) * scale, sy = (goalT.y - cam.y) * scale, m = 50;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (sx < m || sx > cw - m || sy < m + 60 || sy > ch - m) {
+      const cx = cw / 2, cy = ch / 2, a = Math.atan2(sy - cy, sx - cx);
+      const ex = clamp(sx, m, cw - m), ey = clamp(sy, m + 60, ch - m);
+      ctx.save(); ctx.translate(ex, ey); ctx.rotate(a);
+      ctx.fillStyle = '#3b2a1a'; tri(22, 0, -12, -16, -12, 16); ctx.fillStyle = '#f5bd2e'; tri(16, 0, -8, -11, -8, 11);
+      ctx.restore();
+    } else {
+      const b = Math.abs(Math.sin(time * 5)) * 10, y = sy - 60 * scale - b;
+      ctx.fillStyle = '#3b2a1a'; tri(sx - 15, y - 18, sx + 15, y - 18, sx, y + 4); ctx.fillStyle = '#f5bd2e'; tri(sx - 10, y - 15, sx + 10, y - 15, sx, y - 1);
+    }
+  }
+  // joystick
+  if (joy) {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = 'rgba(255,255,255,.25)'; circ(joy.ox, joy.oy, 55);
+    ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(joy.ox, joy.oy, 55, 0, 7); ctx.stroke();
+    const dx = joy.x - joy.ox, dy = joy.y - joy.oy, l = Math.hypot(dx, dy), kk = l > 55 ? 55 / l : 1;
+    ctx.fillStyle = 'rgba(255,250,240,.9)'; circ(joy.ox + dx * kk, joy.oy + dy * kk, 24);
+  }
+}
+
+let lastT = 0;
+function loop(t) {
+  const dt = Math.min(.05, (t - lastT) / 1000 || 0); lastT = t;
+  if (playing) update(dt); else time += dt;
+  render();
+  requestAnimationFrame(loop);
+}
+
+// ---------- ui ----------
+document.getElementById('play').addEventListener('click', () => { initAudio(); mode = 'normal'; playing = true; document.body.classList.remove('inmenu'); document.getElementById('intro').hidden = true; snd('st', 660, .15, 'triangle', .08, 1.5) });
+document.getElementById('home').addEventListener('click', () => { playing = false; joy = null; for (const k in keys) keys[k] = false; saveLS(); document.body.classList.add('inmenu'); document.getElementById('intro').hidden = false });
+document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => { lang = b.dataset.lang; try { localStorage.setItem('villabrote_lang', lang) } catch (e) {} applyLang(); if (S) updGoal() }));
+const sb = document.getElementById('snd');
+sb.addEventListener('click', () => { initAudio(); muted = !muted; sb.style.opacity = muted ? .45 : 1; sb.setAttribute('aria-pressed', String(muted)) });
+document.getElementById('rst').addEventListener('click', () => { document.getElementById('ask').hidden = false });
+document.getElementById('no').addEventListener('click', () => { document.getElementById('ask').hidden = true });
+function resetFarm() { try { localStorage.removeItem('villabrote_v1') } catch (e) {} start({S: fresh()}); cam.ok = false }
+document.getElementById('yes').addEventListener('click', () => { resetFarm(); document.getElementById('ask').hidden = true });
+const fmtT = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
+function showEnd() {
+  const ul = document.getElementById('stats'); ul.textContent = '';
+  const rows = [[tr('stTime'), fmtT(S.endT || S.playT || 0)], [tr('stEarned'), S.earned || 0], [tr('stServed'), S.served || 0], [tr('stRides'), S.rides || 0],
+    ...Object.keys(PRICE).filter(k => (S.sold || {})[k]).map(k => [tr('prod')[k], tr('sold')(S.sold[k])])];
+  for (const [a, b] of rows) { const li = document.createElement('li'), s1 = document.createElement('span'), s2 = document.createElement('b'); s1.textContent = a; s2.textContent = b; li.append(s1, s2); ul.append(li) }
+  playing = false; joy = null; for (const k in keys) keys[k] = false;
+  document.body.classList.add('inmenu'); document.getElementById('end').hidden = false; saveLS();
+}
+document.getElementById('keep').addEventListener('click', () => { document.getElementById('end').hidden = true; document.body.classList.remove('inmenu'); playing = true });
+document.getElementById('newFarm').addEventListener('click', () => { resetFarm(); document.getElementById('end').hidden = true; document.body.classList.remove('inmenu'); playing = true });
+
+applyLang();
+resize();
+const hot = window.claude?.hot;
+if (hot?.ready) hot.ready(d => { start(d || {}); }); else start(hot?.data ?? {});
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
