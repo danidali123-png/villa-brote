@@ -46,6 +46,8 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .stats b{font-size:18px}
 .inmenu #hud{display:none}
 .menu h1{font-size:44px}
+#hero{display:block;width:calc(100% + 48px);height:190px;margin:-26px -24px 14px;border-radius:20px 20px 0 0;border-bottom:4px solid #3b2a1a}
+@media(max-height:640px){#hero{height:140px}}
 .menu>button{display:block;width:100%;margin-top:14px}
 .menu>button.alt{background:#fff}
 .menu>button:disabled{opacity:.6;cursor:not-allowed;box-shadow:0 2px 0 #3b2a1a}
@@ -77,6 +79,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </div>
 <div class="over" id="intro">
   <div class="card menu">
+    <canvas id="hero" aria-hidden="true"></canvas>
     <h1 data-t="title">Sprout Village</h1>
     <p data-t="tagline">Harvest, sell to your neighbours and grow your farm.</p>
     <button id="play" data-t="normal">Normal mode</button>
@@ -114,7 +117,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </div>
 <script>
 {
-const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const cv = document.getElementById('c'); let ctx = cv.getContext('2d');
 const W = 1400, H = 1100, TS = 48;
 // riding stable (hípica)
 const HIP = {cx: 1230, cy: 620, rx: 82, ry: 130, x: 1110, y: 430, w: 240, h: 380}, FEED = {x: 1072, y: 650}, HCS = {x: 1072, y: 500};
@@ -1151,7 +1154,9 @@ function drawChar(x, y, o, moving, d) {
   const by = y - 15 - bob;
   ctx.fillStyle = o.shirt; rr(x - 12, by - 11, 24, 21, 9);
   if (o.overall) { ctx.fillStyle = o.overall; rr(x - 9, by - 3, 18, 13, 5); rr(x - 8, by - 11, 3, 9, 1.5); rr(x + 5, by - 11, 3, 9, 1.5) }
-  ctx.fillStyle = SKIN[o.k][0]; circ(x - 13, by + 1 - step * 2, 4); circ(x + 13, by + 1 + step * 2, 4);
+  ctx.fillStyle = SKIN[o.k][0]; circ(x - 13, by + 1 - step * 2, 4);
+  if (o.wave) { ctx.strokeStyle = o.shirt; ctx.lineWidth = 6; ctx.lineCap = 'round'; const wy = by - 20 + Math.sin(time * 9) * 3, wx = x + 17 + Math.sin(time * 9) * 2; ctx.beginPath(); ctx.moveTo(x + 10, by - 6); ctx.lineTo(wx, wy + 4); ctx.stroke(); ctx.lineCap = 'butt'; ctx.fillStyle = SKIN[o.k][0]; circ(wx, wy, 4.2) }
+  else circ(x + 13, by + 1 + step * 2, 4);
   const hy = by - 21;
   drawHead(x, hy, o.k, d);
   if (o.hat === 'paja') {
@@ -1672,11 +1677,57 @@ function render() {
   }
 }
 
+// ---------- start screen illustration: two farmers in front of their barn ----------
+const hcv = document.getElementById('hero'), hctx = hcv.getContext('2d'), introEl = document.getElementById('intro');
+function drawHero() {
+  const w = hcv.clientWidth, h = hcv.clientHeight; if (!w || !h) return;
+  const d = Math.min(2, window.devicePixelRatio || 1);
+  if (hcv.width !== Math.round(w * d) || hcv.height !== Math.round(h * d)) { hcv.width = Math.round(w * d); hcv.height = Math.round(h * d) }
+  const main = ctx; ctx = hctx;
+  const k = w / 340, SH = h / k, gy = SH - 58;
+  ctx.setTransform(d * k, 0, 0, d * k, 0, 0);
+  // sky, sun and clouds
+  const sky = ctx.createLinearGradient(0, 0, 0, gy); sky.addColorStop(0, '#8fd0f2'); sky.addColorStop(1, '#fdf0c4'); ctx.fillStyle = sky; ctx.fillRect(0, 0, 340, SH);
+  ctx.save(); ctx.translate(282, 40); ctx.rotate(time * .25); ctx.fillStyle = 'rgba(255,214,92,.45)'; for (let i = 0; i < 10; i++) { ctx.rotate(Math.PI / 5); tri(-6, -30, 6, -30, 0, -48) } ctx.restore();
+  ctx.fillStyle = '#ffd65c'; circ(282, 40, 22); ctx.fillStyle = '#ffe9a0'; circ(276, 34, 11);
+  ctx.fillStyle = 'rgba(255,255,255,.92)';
+  for (const [cx, cy, sc] of [[40, 30, 1], [170, 20, .75], [300, 80, .6]]) { const x = ((cx + time * 7 * sc) % 400) - 30; ell(x, cy, 22 * sc, 8 * sc); ell(x + 12 * sc, cy - 6 * sc, 13 * sc, 9 * sc); ell(x - 12 * sc, cy - 3 * sc, 11 * sc, 7 * sc) }
+  // hills
+  ctx.fillStyle = '#a9d886'; ell(60, gy + 10, 150, 42); ctx.fillStyle = '#96cc73'; ell(290, gy + 12, 160, 40);
+  // barn
+  const bx = 52, by = gy + 6;
+  ctx.fillStyle = '#c0563b'; rr(bx - 34, by - 46, 68, 46, 3); ctx.fillStyle = '#8f3a28'; tri(bx - 42, by - 42, bx + 42, by - 42, bx, by - 72);
+  ctx.fillStyle = '#fffaf0'; rr(bx - 14, by - 30, 28, 30, 2); ctx.strokeStyle = '#c0563b'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(bx - 12, by - 28); ctx.lineTo(bx + 12, by - 2); ctx.moveTo(bx + 12, by - 28); ctx.lineTo(bx - 12, by - 2); ctx.stroke();
+  ctx.fillStyle = '#fffaf0'; circ(bx, by - 52, 6); ctx.fillStyle = '#7a4b2a'; circ(bx, by - 52, 3.5);
+  // ground, fence and wheat rows
+  ctx.fillStyle = '#7cbf5a'; ctx.fillRect(0, gy, 340, SH - gy);
+  ctx.fillStyle = '#fffaf0'; for (let x = 96; x < 340; x += 22) rr(x, gy - 14, 5, 20, 2); rr(92, gy - 10, 248, 4, 2); rr(92, gy - 2, 248, 4, 2);
+  ctx.fillStyle = '#8b5a3c'; rr(-10, SH - 26, 360, 40, 10); ctx.fillStyle = '#7a4c31'; rr(0, SH - 16, 340, 6, 3);
+  for (let x = 12; x < 340; x += 26) drawItem('trigo', x + Math.sin(time * 2 + x) * 1.2, SH - 22, 1.05);
+  drawTree(312, gy + 4, .75);
+  drawItem('zanahoria', 262, gy + 22, 1.1); drawItem('zanahoria', 276, gy + 24, 1); drawItem('huevo', 108, gy + 26, 1);
+  drawHen({x: 238 + Math.sin(time * .7) * 16, y: gy + 28, dir: Math.cos(time * .7) > 0 ? 1 : -1, moving: true});
+  // the two farmers
+  const fy = SH - 26;
+  ctx.save(); ctx.translate(142, fy); ctx.scale(1.75, 1.75);
+  drawChar(0, 0, {k: 'humano', shirt: '#d9534f', overall: '#3b6fb6', hat: 'paja'}, false, 1);
+  ctx.save(); ctx.translate(-15, -20); ctx.rotate(-.35); drawItem('horca', 0, -4, 1.3); ctx.restore();
+  ctx.restore();
+  ctx.save(); ctx.translate(204, fy); ctx.scale(1.75, 1.75);
+  drawChar(0, 0, {k: 'humano', shirt: '#f5f0e0', overall: '#3aa35b', hat: 'gorra', cap: '#e0662e', wave: true}, false, -1);
+  ctx.fillStyle = '#b07a3e'; rr(-22, -20, 15, 10, 3); drawItem('zanahoria', -18, -22, .6); drawItem('zanahoria', -12, -23, .6);
+  ctx.restore();
+  // butterflies
+  for (let i = 0; i < 2; i++) { const t = time * .8 + i * 3, x = 100 + i * 120 + Math.sin(t) * 30, y = gy - 30 + Math.cos(t * 1.7) * 10, f = Math.abs(Math.sin(time * 14 + i)) * 5 + 1; ctx.fillStyle = i ? '#e889b5' : '#f5bd2e'; ell(x - 3, y, f, 4); ell(x + 3, y, f, 4) }
+  ctx = main;
+}
+
 let lastT = 0;
 function loop(t) {
   const dt = Math.min(.05, (t - lastT) / 1000 || 0); lastT = t;
   if (playing) update(dt); else time += dt;
   render();
+  if (!introEl.hidden) drawHero();
   requestAnimationFrame(loop);
 }
 
