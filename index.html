@@ -160,7 +160,12 @@ const CAPS = {ayudante: '#3aa35b', ayudante2: '#e0662e', lechero: '#5b8fd6', caj
 const CASHIER = {x: 845, y: 405};
 // challenge mode: pitchfork + wolves, drought (well + watering can), rain and floods
 const WELL = {x: 520, y: 650}, WATER_MAX = 12, HP_MAX = 3, COOP = {x: 690, y: 730, w: 220, h: 140};
-const CH_PADS = [{id: 'horca', price: 2, x: 720, y: 500, icon: 'horca'}, PADS[0], {id: 'pozo', price: 40, x: WELL.x, y: WELL.y, icon: 'regadera'}, ...PADS.slice(1)];
+const SCARE = {x: 640, y: 640}, ROD = {x: 770, y: 225}, TAXSPOT = {x: 520, y: 275};
+const CH_PADS = [{id: 'horca', price: 2, x: 720, y: 500, icon: 'horca'}, PADS[0], {id: 'pozo', price: 40, x: WELL.x, y: WELL.y, icon: 'regadera'}, ...PADS.slice(1, 5),
+  {id: 'espantapajaros', price: 200, x: SCARE.x, y: SCARE.y, icon: 'espantapajaros'}, ...PADS.slice(5, 7), {id: 'pararrayos', price: 300, x: ROD.x, y: ROD.y, icon: 'pararrayos'}, ...PADS.slice(7)];
+// buildings a lightning bolt can set on fire (r = how close you must be to put it out)
+const BUILD = {puesto: {x: 600, y: 335, r: 130}, gallinero: {x: 800, y: 745, r: 95}, vacas: {x: 400, y: 900, r: 95}, queseria: {x: 650, y: 925, r: 95}, hipica: {x: 1230, y: 440, r: 95}};
+const CYC = ['sun', 'rain', 'sun', 'storm'];
 const pads = () => mode === 'chal' ? CH_PADS : PADS;
 const CH = () => mode === 'chal';
 const SPECIES = [
@@ -197,6 +202,12 @@ const TXT = {
     gSun: s => 'Sequía: riega los cultivos (' + s + ')', gSunNo: s => 'Sequía: sin regar crecen muy lento (' + s + ')', gWater: 'Regadera vacía: rellénala en el pozo',
     gRain: s => 'Inundación: cosecha rápido o se pudre (' + s + ')', rotten: '¡Podrido!', henLost: '¡Se llevó una gallina!', henBack: '¡Gallina a salvo!', ouch: '¡Ay!', refill: '¡Agua!',
     deadTitle: '¡Has caído!', deadText: 'Los lobos han podido contigo. ¡Inténtalo otra vez!', retry: 'Reintentar', toMenu: 'Menú',
+    pad_espantapajaros: 'Espantapájaros', pad_pararrayos: 'Pararrayos', aCrows: '¡Cuervos en los campos! Pasa cerca para espantarlos', gCrows: '¡Cuervos! Pasa cerca para espantarlos', scared: '¡Fuera!',
+    aStorm: 'Se acerca una tormenta: cuidado con los rayos', aFire: n => '¡Un rayo ha incendiado ' + n + '! Apágalo con la regadera', gFire: n => '¡Fuego en ' + n + '! Acércate con la regadera', gFireW: 'Regadera vacía: rellénala en el pozo para apagar el fuego', rodHit: '¡El pararrayos te ha salvado!',
+    bld: {puesto: 'el puesto', gallinero: 'el gallinero', vacas: 'el establo', queseria: 'la quesería', hipica: 'la hípica'},
+    aCoon: '¡Un mapache está robando monedas!', gCoon: '¡Mapache ladrón! Atrápalo con la horca', coonBack: n => '¡Recuperas ' + n + '!',
+    aTax: n => 'El recaudador del alcalde viene a cobrar ' + n, gTax: (n, s) => 'Recaudador: ten ' + n + ' monedas (' + s + ')', taxPaid: n => '-' + n + ' impuesto', taxNo: '¡No tenías para pagar!',
+    deadWolf: 'Los lobos han podido contigo. ¡Inténtalo otra vez!', deadTax: 'Las deudas con el alcalde te han hundido. ¡Inténtalo otra vez!', stTax: 'Impuestos pagados',
     stSurv: 'Tiempo sobrevivido', stWolves: 'Lobos derrotados', stWaves: 'Oleadas de lobos', stStorms: 'Sequías y lluvias superadas', stBest: 'Récord del desafío',
   },
   en: {
@@ -226,6 +237,12 @@ const TXT = {
     gSun: s => 'Drought: water your crops (' + s + ')', gSunNo: s => 'Drought: dry crops grow very slowly (' + s + ')', gWater: 'Watering can empty: refill it at the well',
     gRain: s => 'Flood: harvest fast or it rots (' + s + ')', rotten: 'Rotten!', henLost: 'A hen was taken!', henBack: 'Hen saved!', ouch: 'Ouch!', refill: 'Water!',
     deadTitle: 'You fell!', deadText: 'The wolves got the better of you. Try again!', retry: 'Try again', toMenu: 'Menu',
+    pad_espantapajaros: 'Scarecrow', pad_pararrayos: 'Lightning rod', aCrows: 'Crows in the fields! Walk near them to scare them', gCrows: 'Crows! Walk near them to scare them off', scared: 'Shoo!',
+    aStorm: 'A thunderstorm is coming: watch out for lightning', aFire: n => 'Lightning set ' + n + ' on fire! Put it out with the watering can', gFire: n => 'Fire at ' + n + '! Get close with the watering can', gFireW: 'Watering can empty: refill it at the well to fight the fire', rodHit: 'The lightning rod saved you!',
+    bld: {puesto: 'the stand', gallinero: 'the coop', vacas: 'the barn', queseria: 'the dairy', hipica: 'the stables'},
+    aCoon: 'A raccoon is stealing coins!', gCoon: 'Raccoon thief! Catch it with the pitchfork', coonBack: n => 'You got ' + n + ' back!',
+    aTax: n => 'The mayor’s tax collector wants ' + n, gTax: (n, s) => 'Tax collector: have ' + n + ' coins (' + s + ')', taxPaid: n => '-' + n + ' tax', taxNo: 'You could not pay!',
+    deadWolf: 'The wolves got the better of you. Try again!', deadTax: 'Your debts with the mayor sank you. Try again!', stTax: 'Taxes paid',
     stSurv: 'Time survived', stWolves: 'Wolves defeated', stWaves: 'Wolf packs', stStorms: 'Droughts and rains survived', stBest: 'Challenge record',
   },
 };
@@ -246,12 +263,13 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 
 // ---------- state ----------
 let S, P, tiles = [], cust = [], queue = [], helpers = [], hens = [], cows = [], dairyT = 0, riders = [], rqueue = [], horses = [], rspawnT = 3;
-let flyers = [], floats = [], confetti = [], wolves = [];
-let mode = 'normal', spawnT = 1, padT = 0, padLock = false, cd = {h: 0, d: 0, c: 0, p: 0, e: 0, m: 0, q: 0, k: 0, cash: 0, f: 0, hc: 0, atk: 0, w: 0}, time = 0, saveT = 0, playing = false;
+let flyers = [], floats = [], confetti = [], wolves = [], crows = [], coon = null, taxman = null, bolt = null;
+let mode = 'normal', spawnT = 1, padT = 0, padLock = false, cd = {h: 0, d: 0, c: 0, p: 0, e: 0, m: 0, q: 0, k: 0, cash: 0, f: 0, hc: 0, atk: 0, w: 0, ext: 0}, time = 0, saveT = 0, playing = false;
 const fresh = () => ({money: 0, coins: 0, done: [], paid: {}, shelf: {trigo: 0, zanahoria: 0, huevo: 0, leche: 0, queso: 0}, stack: [], px: 600, py: 520, tray: 0, fin: false, milk: 0, dIn: 0, dOut: 0, made: 0, milked: 0, taken: 0, lv: {}, hay: 0, hcoins: 0, rides: 0, playT: 0, endT: 0, earned: 0, served: 0, sold: {},
-  hp: HP_MAX, ct: 0, regT: 0, water: 0, hens: 3, henT: 0, flood: 0, kills: 0, rotten: 0, ev: {wolfT: 180, wave: 0, wthT: 300, wthK: 'sun', cur: null, storms: 0}});
+  hp: HP_MAX, ct: 0, regT: 0, water: 0, hens: 3, henT: 0, flood: 0, kills: 0, rotten: 0, ev: {wolfT: 180, wave: 0, wthT: 300, wthK: 'sun', cur: null, storms: 0, cyc: 0, crowT: 255, crowN: 0, coonT: 450, taxT: 600, taxN: 0, boltT: 8}, fire: {}, taxPaid: 0, cause: ''});
 const done = id => S.done.includes(id);
-const drought = () => CH() && S.ev.cur && S.ev.cur.k === 'sun', raining = () => CH() && S.ev.cur && S.ev.cur.k === 'rain';
+const drought = () => CH() && S.ev.cur && S.ev.cur.k === 'sun', raining = () => CH() && S.ev.cur && (S.ev.cur.k === 'rain' || S.ev.cur.k === 'storm'), storming = () => CH() && S.ev.cur && S.ev.cur.k === 'storm';
+const burning = k => CH() && S.fire && S.fire[k] > 0;
 const wolvesOn = () => wolves.some(w => w.st !== 'dead' && w.st !== 'flee');
 const lv = k => (S.lv && S.lv[k]) || 0;
 const capacity = () => done('mochila') ? 16 + 4 * lv('mochila') : 8;
@@ -279,7 +297,8 @@ function start(d) {
   P = {x: S.px, y: S.py, dir: 1, moving: false, pend: 0};
   tiles = [];
   FIELDS.forEach(f => { for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) tiles.push({f, x: f.cx + (i - 1) * TS, y: f.cy + (j - 1) * TS, g: 1, wet: false, rot: 0}) });
-  cust = []; queue = []; flyers = []; floats = []; confetti = []; wolves = [];
+  cust = []; queue = []; flyers = []; floats = []; confetti = []; wolves = []; crows = []; coon = null; taxman = null; bolt = null;
+  S.fire = S.fire || {};
   helpers = Object.keys(HELPERS).filter(done).map(makeHelper);
   hens = done('gallinero') ? makeHens(CH() ? S.hens : 3) : [];
   cows = done('vacas') ? makeCows() : []; dairyT = 0;
@@ -385,7 +404,7 @@ function update(dt) {
       if (drought() && !t.wet && done('pozo') && S.water > 0 && dist(P.x, P.y, t.x, t.y) < 40) { t.wet = true; t.splash = .4; S.water--; snd('w', 900, .06, 'sine', .04, .6) }
       t.rot = 0;
     } else if (CH() && S.flood > .6 && (t.rot = (t.rot || 0) + dt) > 8) {
-      t.g = 0; t.rot = 0; t.wet = false; S.rotten++; float(tr('rotten'), t.x, t.y - 20, '#c9a27a'); snd('rot', 180, .15, 'sawtooth', .03, .6);
+      t.g = 0; t.rot = 0; t.wet = false; S.rotten++; if (!floats.some(o => o.txt === tr('rotten') && dist(o.x, o.y, t.x, t.y - 20) < 150)) float(tr('rotten'), t.x, t.y - 20, '#c9a27a'); snd('rot', 180, .15, 'sawtooth', .03, .6);
     } else if (S.stack.length < cap && cd.h <= 0 && dist(P.x, P.y, t.x, t.y) < 38) {
       t.g = 0; t.wet = false; t.rot = 0; S.stack.push(t.f.type); P.pend++; cd.h = .05;
       fly(t.f.type, t.x, t.y - 10, () => ({x: P.x, y: P.y - 50 - (S.stack.length - 1) * 8}), .25, 1, () => P.pend--);
@@ -394,7 +413,7 @@ function update(dt) {
   }
   // eggs
   if (done('gallinero')) {
-    S.tray = Math.min(12, S.tray + dt / 3.5 * (CH() ? S.hens / 3 : 1));
+    if (!burning('gallinero')) S.tray = Math.min(12, S.tray + dt / 3.5 * (CH() ? S.hens / 3 : 1));
     if (S.tray >= 1 && S.stack.length < cap && cd.e <= 0 && dist(P.x, P.y, TRAY.x, TRAY.y) < 55) {
       S.tray -= 1; S.stack.push('huevo'); P.pend++; cd.e = .08;
       fly('huevo', TRAY.x, TRAY.y, () => ({x: P.x, y: P.y - 50 - (S.stack.length - 1) * 8}), .25, 1, () => P.pend--);
@@ -408,7 +427,7 @@ function update(dt) {
   }
   // cows -> milk
   if (done('vacas')) {
-    S.milk = Math.min(10, S.milk + dt / 4);
+    if (!burning('vacas')) S.milk = Math.min(10, S.milk + dt / 4);
     if (S.milk >= 1 && S.stack.length < cap && cd.m <= 0 && dist(P.x, P.y, MILK.x, MILK.y) < 50) {
       S.milk -= 1; S.milked++; S.stack.push('leche'); P.pend++; cd.m = .08;
       fly('leche', MILK.x, MILK.y - 6, () => ({x: P.x, y: P.y - 50 - (S.stack.length - 1) * 8}), .25, 1, () => P.pend--);
@@ -426,7 +445,7 @@ function update(dt) {
       const i = S.stack.lastIndexOf('leche');
       if (i >= 0) { S.stack.splice(i, 1); S.dIn++; cd.q = .08; fly('leche', P.x, P.y - 50 - i * 8, DIN, .3); snd('d', 420 + S.dIn * 15, .06, 'square', .035) }
     }
-    if (S.dIn > 0 && S.dOut < DAIRY_MAX) {
+    if (S.dIn > 0 && S.dOut < DAIRY_MAX && !burning('queseria')) {
       dairyT += dt;
       if (dairyT >= CHEESE_T) { dairyT = 0; S.dIn--; S.dOut++; S.made++; float('+1', DOUT.x, DOUT.y - 30, '#ffe58a'); snd('ch', 740, .12, 'triangle', .06, 1.3) }
     } else if (!S.dIn) dairyT = 0;
@@ -568,7 +587,7 @@ function updCustomer(c, dt) {
     c.dir = 1; c.moving = false; c.cd -= dt;
     c.wait = S.shelf[c.want] > 0 ? 0 : (c.wait || 0) + dt;
     const giveUp = c.wait > 15 && c.got < c.need;
-    if (c.cd <= 0 && c.got < c.need && S.shelf[c.want] > 0) {
+    if (c.cd <= 0 && c.got < c.need && S.shelf[c.want] > 0 && !burning('puesto')) {
       S.shelf[c.want]--; c.got++; c.cd = .3;
       const cr = crate(c.want);
       fly(c.want, cr.x, cr.y, () => ({x: c.x, y: c.y - 40}), .3);
@@ -601,7 +620,7 @@ function updRider(r, dt) {
   if (moveTo(r, HIP.cx, 395 - i * 40, 130, dt) && i === 0) {
     r.moving = false;
     const h = horses.find(h => h.st === 'idle');
-    if (h && S.hay >= 1) { S.hay--; h.st = 'wait'; r.horse = h; r.st = 'toHorse'; rqueue.shift() }
+    if (h && S.hay >= 1 && !burning('hipica')) { S.hay--; h.st = 'wait'; r.horse = h; r.st = 'toHorse'; rqueue.shift() }
     else if ((r.wait += dt) > 20) { float(tr('noStock'), r.x, r.y - 75); rqueue.shift(); r.st = 'out'; r.wp = [{x: HIP.cx, y: 95}, {x: W + 60, y: 95}] }
   }
 }
@@ -679,10 +698,10 @@ function spawnWolves(n, hp) {
     wolves.push({x, y, sx: x, sy: y, hp, max: hp, st: coop ? 'coop' : 'hunt', t: 0, cd: rnd(.5, 1.5), hit: 0, dir: 1, moving: true, age: 0, hen: false});
   }
 }
-function hurtPlayer(w) {
-  if (P.inv > 0 || S.dead) return;
-  S.hp--; S.regT = 0; P.inv = 1.8; P.hurt = .45;
-  const a = Math.atan2(P.y - w.y, P.x - w.x); P.kb = {x: Math.cos(a) * 90, y: Math.sin(a) * 90};
+function hurtPlayer(w, cause = 'wolf') {
+  if ((P.inv > 0 && w) || S.dead) return;
+  S.hp--; S.regT = 0; P.inv = 1.8; P.hurt = .45; S.cause = cause;
+  if (w) { const a = Math.atan2(P.y - w.y, P.x - w.x); P.kb = {x: Math.cos(a) * 90, y: Math.sin(a) * 90} }
   float(tr('ouch'), P.x, P.y - 80, '#ffb3b3'); snd('hurt', 220, .25, 'square', .07, .5); updHud();
   if (S.hp <= 0) die();
 }
@@ -715,12 +734,12 @@ function updChallenge(dt) {
   // weather: first drought at 5:00, first rain at 8:00, then alternating
   if (!E.cur) {
     if (T > E.wthT - 30 && Math.abs(E.wthT - E.wolfT) < 25) E.wthT = E.wolfT + 30;
-    if (!E.tW && T > E.wthT - 8) { E.tW = 1; showAlert(E.wthK === 'sun' ? tr('aSun') : tr('aRain'), E.wthK === 'sun' ? 'sun' : 'blue') }
+    if (!E.tW && T > E.wthT - 8) { E.tW = 1; showAlert(tr(E.wthK === 'sun' ? 'aSun' : E.wthK === 'storm' ? 'aStorm' : 'aRain'), E.wthK === 'sun' ? 'sun' : 'blue') }
     if (T >= E.wthT) { const n = E.storms; E.cur = {k: E.wthK, end: T + (E.wthK === 'sun' ? Math.min(70, 40 + n * 5) : Math.min(55, 35 + n * 4))} }
   } else if (T >= E.cur.end) {
     if (E.cur.k === 'sun') tiles.forEach(t => t.wet = false);
     const k = E.cur.k; E.cur = null; E.storms++; E.tW = 0;
-    E.wthK = k === 'sun' ? 'rain' : 'sun'; E.wthT = T + (E.storms === 1 ? 140 : rnd(110, 160));
+    E.cyc = (E.cyc || 0) + 1; E.wthK = CYC[E.cyc % CYC.length]; E.wthT = T + (E.storms === 1 ? 140 : rnd(110, 160));
   }
   S.flood = raining() ? Math.min(1, S.flood + dt / 12) : Math.max(0, S.flood - dt / 6);
   for (const t of tiles) if (t.splash) t.splash = Math.max(0, t.splash - dt);
@@ -730,7 +749,8 @@ function updChallenge(dt) {
   if (done('horca') && cd.atk <= 0) {
     let best = null, bd = 70;
     for (const w of wolves) if (w.st !== 'dead' && (w.st !== 'flee' || w.hen)) { const d = dist(P.x, P.y, w.x, w.y); if (d < bd) { bd = d; best = w } }
-    if (best) {
+    if (coon && !coon.caught && dist(P.x, P.y, coon.x, coon.y) < 70 && (!best || dist(P.x, P.y, coon.x, coon.y) < bd)) { catchCoon(); best = null }
+    else if (best) {
       cd.atk = .36; P.swing = .25; P.dir = best.x > P.x ? 1 : -1; best.hp--; best.hit = .18;
       const a = Math.atan2(best.y - P.y, best.x - P.x); best.x += Math.cos(a) * 34; best.y += Math.sin(a) * 34; collide(best, 14);
       snd('hit', 160, .1, 'square', .07, .6);
@@ -743,15 +763,106 @@ function updChallenge(dt) {
   }
   for (const w of wolves) updWolf(w, dt);
   wolves = wolves.filter(w => !w.gone);
+  updCrows(dt, T); updStorm(dt); updCoon(dt, T); updTax(dt, T);
   // hens come back slowly; hearts heal when it is calm
   if (done('gallinero') && S.hens < 3 && (S.henT += dt) > 45) { S.henT = 0; S.hens++; hens.push(...makeHens(1)) }
   if (S.hp < HP_MAX && !wolvesOn() && (S.regT += dt) > 30) { S.regT = 0; S.hp++; float('+1', P.x, P.y - 80, '#ffb3b3'); updHud() }
+}
+// crows: land on ripe crops and eat them; walking near scares them; a scarecrow keeps them away
+function updCrows(dt, T) {
+  const E = S.ev;
+  if (T >= E.crowT) {
+    E.crowT = T + rnd(100, 150);
+    if (done('espantapajaros')) float(tr('scared'), SCARE.x, SCARE.y - 70, '#fff');
+    else { const n = Math.min(6, 3 + Math.floor(E.crowN / 2)); E.crowN++; for (let i = 0; i < n; i++) crows.push({x: rnd(200, W - 200), y: -30 - i * 30, st: 'in', tile: null, t: 0, age: 0, dir: 1}); showAlert(tr('aCrows'), ''); snd('caw', 700, .2, 'sawtooth', .04, .6) }
+  }
+  for (const c of crows) {
+    c.age += dt;
+    const leave = () => { c.st = 'away'; c.tile = null; c.vx = rnd(-1, 1); };
+    if (c.st !== 'away' && (dist(c.x, c.y, P.x, P.y) < 80 || done('espantapajaros') || c.age > 45)) { if (c.age <= 45) float(tr('scared'), c.x, c.y - 30, '#fff'); leave(); snd('caw', 760, .12, 'sawtooth', .03, .7) }
+    if (c.st === 'away') { c.x += c.vx * 200 * dt; c.y -= 260 * dt; if (c.y < -60) c.gone = true; continue }
+    if (!c.tile || c.tile.g < 1) {
+      const free = tiles.filter(t => fieldOn(t.f) && t.g >= 1 && !crows.some(o => o !== c && o.tile === t));
+      c.tile = free.length ? free[Math.random() * free.length | 0] : null; c.st = 'in'; c.t = 0;
+    }
+    const tx = c.tile ? c.tile.x : 600 + Math.cos(c.age + c.x) * 250, ty = c.tile ? c.tile.y - 4 : 600 + Math.sin(c.age * 1.3) * 200;
+    if (c.st === 'in') { c.moving = true; if (moveTo(c, tx, ty, 170, dt) && c.tile) { c.st = 'eat'; c.t = 0 } }
+    else if (c.st === 'eat') { c.moving = false; c.t += dt; if (c.t > 3.5 && c.tile) { c.tile.g = 0; c.tile.wet = false; c.tile.rot = 0; S.eaten = (S.eaten || 0) + 1; c.tile = null; c.st = 'in' } }
+  }
+  crows = crows.filter(c => !c.gone);
+}
+// thunderstorms: lightning sets buildings on fire unless there is a lightning rod
+function updStorm(dt) {
+  if (bolt) { bolt.t -= dt; if (bolt.t <= 0) bolt = null }
+  if (storming() && (S.ev.boltT -= dt) <= 0) {
+    S.ev.boltT = rnd(10, 16);
+    const opts = Object.keys(BUILD).filter(k => (k === 'puesto' || done(k)) && !burning(k));
+    if (opts.length) {
+      const k = opts[Math.random() * opts.length | 0];
+      if (done('pararrayos')) { bolt = {x: ROD.x, y: ROD.y - 90, t: .35}; float(tr('rodHit'), ROD.x, ROD.y - 110, '#ffe58a') }
+      else { bolt = {x: BUILD[k].x, y: BUILD[k].y - 30, t: .35}; S.fire[k] = 10; showAlert(tr('aFire')(tr('bld')[k]), 'red') }
+      snd('thunder', 90, .6, 'sawtooth', .08, .4);
+    }
+  }
+  // put fires out with the watering can
+  for (const k in S.fire) {
+    if (!(S.fire[k] > 0)) { delete S.fire[k]; continue }
+    const b = BUILD[k];
+    if (done('pozo') && S.water > 0 && cd.ext <= 0 && dist(P.x, P.y, b.x, b.y) < b.r) {
+      S.water--; S.fire[k]--; cd.ext = .14; snd('w', 500, .08, 'sine', .04, .5);
+      fly('gota', P.x, P.y - 40, {x: b.x + rnd(-20, 20), y: b.y - 20}, .25, 1);
+      if (S.fire[k] <= 0) { delete S.fire[k]; burst(b.x, b.y - 20) }
+    }
+  }
+}
+// raccoon thief: steals coins waiting at the stand (or the stables) and runs away
+function updCoon(dt, T) {
+  const E = S.ev;
+  if (!coon && T >= E.coonT) {
+    const spot = S.coins >= 8 ? 'cs' : done('hipica') && S.hcoins >= 8 ? 'hcs' : null;
+    if (!spot) E.coonT = T + 20;
+    else { const left = Math.random() < .5; coon = {x: left ? 40 : W - 40, y: 160, sx: left ? 40 : W - 40, sy: 160, spot, st: 'go', t: 0, bag: 0, dir: 1, moving: true}; E.coonT = T + rnd(140, 200); showAlert(tr('aCoon'), 'red') }
+  }
+  if (!coon) return;
+  const c = coon, sp = c.spot === 'cs' ? CS : HCS;
+  if (c.st === 'go') { moveTo(c, sp.x + 26, sp.y + 10, 170, dt); collide(c, 12); if (dist(c.x, c.y, sp.x + 26, sp.y + 10) < 10) { c.st = 'steal'; c.t = 0 } }
+  else if (c.st === 'steal') {
+    c.moving = false; c.t += dt;
+    const pool = c.spot === 'cs' ? 'coins' : 'hcoins';
+    if (c.t > .25) { c.t = 0; if (S[pool] > 0 && c.bag < 40) { const n = Math.min(S[pool], 2); S[pool] -= n; c.bag += n; snd('c', 900, .04, 'sine', .03) } else c.st = 'run' }
+  } else { moveTo(c, c.sx, c.sy, c.st === 'scared' ? 230 : 190, dt); if (dist(c.x, c.y, c.sx, c.sy) < 8) coon = null }
+}
+function catchCoon() {
+  const c = coon; P.swing = .25; cd.atk = .36; snd('hit', 160, .1, 'square', .07, .6);
+  if (c.bag) { S.money += c.bag; updHud(); float(tr('coonBack')(c.bag), c.x, c.y - 50, '#ffe58a'); for (let k = 0; k < Math.min(6, c.bag); k++) fly('moneda', c.x, c.y - 20, () => ({x: P.x, y: P.y - 30}), .3 + k * .05) }
+  c.bag = 0; c.caught = true; c.st = 'scared'; c.hit = .2;
+}
+// the mayor's tax collector: pay within 20 s or lose a heart
+function updTax(dt, T) {
+  const E = S.ev;
+  if (!taxman && T >= E.taxT) {
+    const amt = Math.min(400, 30 + 30 * E.taxN); E.taxN++; E.taxT = T + 240;
+    taxman = {x: -40, y: 95, amt, st: 'in', t: 20, dir: 1, moving: true, wp: [{x: TAXSPOT.x, y: 95}, TAXSPOT]};
+    showAlert(tr('aTax')(amt), 'sun');
+  }
+  if (!taxman) return;
+  const m = taxman;
+  if (m.wp.length) { if (moveTo(m, m.wp[0].x, m.wp[0].y, 130, dt)) m.wp.shift(); if (!m.wp.length && m.st === 'out') taxman = null; return }
+  if (m.st === 'in') {
+    m.moving = false; m.t -= dt;
+    if (m.t <= 0) {
+      if (S.money >= m.amt) { S.money -= m.amt; S.taxPaid += m.amt; float(tr('taxPaid')(m.amt), m.x, m.y - 80, '#ffe58a'); snd('pay', 440, .15, 'triangle', .06, .7); for (let k = 0; k < 6; k++) fly('moneda', P.x, P.y - 30, {x: m.x, y: m.y - 30}, .3 + k * .05) }
+      else { S.taxPaid += S.money; S.money = 0; float(tr('taxNo'), m.x, m.y - 80, '#ffb3b3'); hurtPlayer(null, 'tax') }
+      updHud(); m.st = 'out'; m.wp = [{x: TAXSPOT.x, y: 95}, {x: -60, y: 95}];
+    }
+  }
 }
 function die() {
   S.dead = true; playing = false; joy = null; for (const k in keys) keys[k] = false;
   try { localStorage.removeItem(KEY()) } catch (e) {}
   const ul = document.getElementById('dstats'); ul.textContent = '';
-  rowsTo(ul, [[tr('stSurv'), fmtT(S.ct)], [tr('stEarned'), S.earned || 0], [tr('stWolves'), S.kills], [tr('stStorms'), S.ev.storms]]);
+  document.querySelector('#dead [data-t=deadText]').textContent = tr(S.cause === 'tax' ? 'deadTax' : 'deadWolf');
+  rowsTo(ul, [[tr('stSurv'), fmtT(S.ct)], [tr('stEarned'), S.earned || 0], [tr('stWolves'), S.kills], [tr('stStorms'), S.ev.storms], [tr('stTax'), S.taxPaid]]);
   setTimeout(() => { document.body.classList.add('inmenu'); document.getElementById('dead').hidden = false }, 900);
 }
 function rowsTo(ul, rows) { for (const [a, b] of rows) { const li = document.createElement('li'), s1 = document.createElement('span'), s2 = document.createElement('b'); s1.textContent = a; s2.textContent = b; li.append(s1, s2); ul.append(li) } }
@@ -768,9 +879,13 @@ function updGoal() {
   const ev = CH() && S.ev.cur, left = ev ? Math.max(0, Math.ceil(ev.end - S.ct)) : 0;
   const near = w => ({x: w.x, y: w.y});
   if (CH() && wolvesOn()) { const w = wolves.filter(w => w.st !== 'dead' && w.st !== 'flee').sort((a, b) => dist(P.x, P.y, a.x, a.y) - dist(P.x, P.y, b.x, b.y))[0]; const hp = pads().find(p => p.id === 'horca'); g = done('horca') ? {t: tr('gWolves'), ...near(w)} : {t: tr('gWolvesNo'), x: hp.x, y: hp.y} }
+  else if (CH() && Object.keys(S.fire).length) { const k = Object.keys(S.fire).sort((a, b) => dist(P.x, P.y, BUILD[a].x, BUILD[a].y) - dist(P.x, P.y, BUILD[b].x, BUILD[b].y))[0]; g = done('pozo') && S.water <= 0 ? {t: tr('gFireW'), ...WELL} : {t: tr('gFire')(tr('bld')[k]), x: BUILD[k].x, y: BUILD[k].y} }
+  else if (CH() && coon && !coon.caught && coon.st !== 'run' || CH() && coon && coon.st === 'run' && coon.bag) g = {t: tr('gCoon'), x: coon.x, y: coon.y};
+  else if (CH() && taxman && taxman.st === 'in' && !taxman.wp.length && S.money < taxman.amt) g = {t: tr('gTax')(taxman.amt, Math.ceil(taxman.t)), ...(S.coins ? CS : {})};
   else if (drought() && done('pozo') && S.water <= 0 && tiles.some(t => fieldOn(t.f) && t.g < 1 && !t.wet)) g = {t: tr('gWater'), ...WELL};
   else if (drought()) { const t = done('pozo') && tiles.filter(t => fieldOn(t.f) && t.g < 1 && !t.wet).sort((a, b) => dist(P.x, P.y, a.x, a.y) - dist(P.x, P.y, b.x, b.y))[0]; g = done('pozo') ? {t: tr('gSun')(left), ...(t ? {x: t.x, y: t.y} : {})} : {t: tr('gSunNo')(left)} }
   else if (raining()) { const r = nearestRipe(P.x, P.y, ['trigo', 'zanahoria']); g = {t: tr('gRain')(left), ...(r && S.stack.length < cap ? {x: r.x, y: r.y} : S.stack.length ? DZ : {})} }
+  else if (CH() && crows.some(c => c.st === 'eat')) { const c = crows.filter(c => c.st === 'eat').sort((a, b) => dist(P.x, P.y, a.x, a.y) - dist(P.x, P.y, b.x, b.y))[0]; g = {t: tr('gCrows'), x: c.x, y: c.y} }
   else if (!done('ayudante')) {
     const r = nearestRipe(P.x, P.y, products().filter(p => p !== 'huevo'));
     if (S.coins > 0 && !S.stack.length) g = {t: tr('gCoins'), ...CS};
@@ -864,6 +979,14 @@ function drawItem(t, x, y, s = 1) {
     ctx.strokeStyle = '#8f99a6'; ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.beginPath();
     ctx.moveTo(-6, -5); ctx.lineTo(6, -5); for (const x of [-6, 0, 6]) { ctx.moveTo(x, -5); ctx.lineTo(x, -15) } ctx.stroke(); ctx.lineCap = 'butt';
     ctx.restore();
+  } else if (t === 'gota') {
+    ctx.fillStyle = '#5bb4f0'; ctx.beginPath(); ctx.moveTo(0, -7); ctx.quadraticCurveTo(6, 1, 0, 5); ctx.quadraticCurveTo(-6, 1, 0, -7); ctx.fill();
+  } else if (t === 'espantapajaros') {
+    ctx.fillStyle = '#7a4b2a'; rr(-1.5, -6, 3, 18, 1); rr(-12, -4, 24, 3, 1);
+    ctx.fillStyle = '#3b6fb6'; rr(-7, -5, 14, 11, 3); ctx.fillStyle = '#f2d377'; circ(0, -10, 5); ctx.fillStyle = '#e8c35a'; ell(0, -13, 10, 3); ell(0, -15, 5, 3.5);
+  } else if (t === 'pararrayos') {
+    ctx.fillStyle = '#8f99a6'; rr(-1.5, -14, 3, 26, 1); ctx.fillStyle = '#d98b3a'; tri(-4, -12, 4, -12, 0, -20);
+    ctx.fillStyle = '#f5bd2e'; ctx.beginPath(); ctx.moveTo(9, -14); ctx.lineTo(4, -4); ctx.lineTo(8, -4); ctx.lineTo(4, 6); ctx.lineTo(13, -7); ctx.lineTo(9, -7); ctx.lineTo(12, -14); ctx.closePath(); ctx.fill();
   } else if (t === 'regadera') {
     ctx.fillStyle = '#3f9a5b'; rr(-8, -6, 14, 14, 3); ctx.fillStyle = '#56b873'; rr(-8, -6, 14, 4, 2);
     ctx.strokeStyle = '#3f9a5b'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(5, 2); ctx.lineTo(13, -6); ctx.stroke();
@@ -992,6 +1115,65 @@ function drawWolf(w) {
   if (w.hen) { ctx.fillStyle = '#fffdf6'; ell(hx + d * 12, hy + 8, 7, 5); ctx.fillStyle = '#e04848'; circ(hx + d * 14, hy + 3, 2) }
   if (w.st === 'lunge') { ctx.restore(); label('!', x + d * 16, y - 50, 14, '#d9534f') }
   if (w.hp > 0 && w.hp < w.max) { ctx.fillStyle = 'rgba(59,42,26,.8)'; rr(x - 14, y - 44, 28, 6, 3); ctx.fillStyle = '#e5484d'; rr(x - 13, y - 43, 26 * w.hp / w.max, 4, 2) }
+}
+function drawCrow(c) {
+  const fly = c.st !== 'eat', lift = fly ? 26 : 0, x = c.x, y = c.y - lift, fl = fly ? Math.sin(time * 22 + c.x) * 7 : 0, d = c.dir;
+  ctx.fillStyle = 'rgba(0,0,0,.14)'; ell(c.x, c.y, 9, 3);
+  ctx.fillStyle = '#26232b'; ell(x, y - 8, 9, 6.5); tri(x - d * 7, y - 9, x - d * 16, y - 12, x - d * 15, y - 5);
+  ctx.fillStyle = '#3a3640'; tri(x - 3, y - 10, x + 5, y - 10, x - 2, y - 20 - fl); 
+  ctx.fillStyle = '#26232b'; circ(x + d * 8, y - 13, 5);
+  ctx.fillStyle = '#f0a020'; tri(x + d * 12, y - 15, x + d * 19, y - 13, x + d * 12, y - 11);
+  ctx.fillStyle = '#fff'; circ(x + d * 9, y - 14.5, 1.6); ctx.fillStyle = '#111'; circ(x + d * 9.4, y - 14.5, .8);
+  if (c.st === 'eat') { ctx.fillStyle = '#f3c64d'; circ(x + d * 15, y - 6 + Math.sin(time * 18) * 1.5, 2) }
+}
+function drawCoon(c) {
+  const x = c.x, y = c.y, d = c.dir, st = c.moving ? Math.sin(time * 18 + x) * 2.5 : 0;
+  ctx.fillStyle = 'rgba(0,0,0,.16)'; ell(x, y, 16, 4.5);
+  ctx.fillStyle = '#4f4f58'; rr(x - 10, y - 8 + st, 4, 8, 2); rr(x - 3, y - 8 - st, 4, 8, 2); rr(x + 4, y - 8 + st, 4, 8, 2); rr(x + 9, y - 8 - st, 4, 8, 2);
+  for (let i = 0; i < 4; i++) { ctx.fillStyle = i % 2 ? '#3a3a42' : '#a6a6ae'; ell(x - d * (15 + i * 4), y - 13 - i * 2.5, 4.5, 4.5) }
+  ctx.fillStyle = c.hit > 0 ? '#fff' : '#9a9aa3'; ell(x, y - 13, 13, 7.5);
+  const hx = x + d * 13, hy = y - 19;
+  ctx.fillStyle = '#9a9aa3'; tri(hx - 6, hy - 3, hx - 2, hy - 6, hx - 6, hy - 12); tri(hx + 5, hy - 3, hx + 1, hy - 6, hx + 5, hy - 12); circ(hx, hy, 7.5);
+  ctx.fillStyle = '#f4ede2'; ell(hx + d * 6, hy + 3, 5, 3.5);
+  ctx.fillStyle = '#3a3a42'; rr(hx - 7, hy - 3, 14, 5, 2.5); ctx.fillStyle = '#fff'; circ(hx - 2.5 + d * 2, hy - .5, 1.6); circ(hx + 2.5 + d * 2, hy - .5, 1.6);
+  ctx.fillStyle = '#222'; circ(hx + d * 11, hy + 2, 1.6);
+  if (c.bag) { ctx.fillStyle = '#c9a86a'; ell(x - d * 2, y - 24, 8, 7); ctx.fillStyle = '#8a6a35'; rr(x - d * 2 - 3, y - 32, 6, 3, 1); drawItem('moneda', x - d * 2, y - 23, .55) }
+}
+function drawTaxman(m) {
+  drawChar(m.x, m.y, {k: 'humano', shirt: '#4a4f5c', overall: '#2f333d', legs: '#2f333d'}, m.moving, m.dir);
+  const hy = m.y - 15 - 21 - 11; ctx.fillStyle = '#22252c'; ell(m.x, hy - 7, 15, 4); rr(m.x - 9, hy - 25, 18, 19, 3); ctx.fillStyle = '#d9534f'; rr(m.x - 9, hy - 11, 18, 4, 1);
+  if (m.st === 'in' && !m.wp.length) {
+    const ok = S.money >= m.amt, x = m.x, y = m.y - 100;
+    ctx.fillStyle = ok ? '#fffaf0' : '#ffe1e1'; rr(x - 42, y - 15, 84, 28, 12); tri(x - 5, y + 12, x + 5, y + 12, x, y + 19);
+    ctx.strokeStyle = '#3b2a1a'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(x - 42, y - 15, 84, 28, 12); ctx.stroke();
+    drawItem('moneda', x - 27, y - 1, .85);
+    ctx.font = '700 13px Fredoka, system-ui'; ctx.fillStyle = '#3b2a1a'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(m.amt + ' · ' + Math.ceil(m.t) + 's', x + 8, y);
+  }
+}
+function drawScarecrow() {
+  const x = SCARE.x, y = SCARE.y, sw = Math.sin(time * 2) * 2;
+  ctx.fillStyle = 'rgba(0,0,0,.15)'; ell(x, y, 16, 5);
+  ctx.fillStyle = '#7a4b2a'; rr(x - 3, y - 62, 6, 62, 2); rr(x - 30, y - 52 + sw * .3, 60, 5, 2);
+  ctx.fillStyle = '#3b6fb6'; rr(x - 14, y - 56, 28, 26, 6); ctx.fillStyle = '#d9534f'; rr(x - 9, y - 50, 6, 6, 1); rr(x + 4, y - 42, 5, 5, 1);
+  ctx.fillStyle = '#e8c35a'; tri(x - 30, y - 52, x - 38, y - 44 + sw, x - 30, y - 46); tri(x + 30, y - 52, x + 38, y - 44 - sw, x + 30, y - 46);
+  ctx.fillStyle = '#f2d377'; circ(x, y - 68, 11); ctx.fillStyle = '#3b2a1a'; circ(x - 4, y - 69, 1.6); circ(x + 4, y - 69, 1.6); ctx.fillRect(x - 4, y - 63, 8, 1.5);
+  ctx.fillStyle = '#c99a2e'; ell(x, y - 77, 20, 5); ctx.fillStyle = '#e8c35a'; ell(x, y - 81, 10, 6);
+}
+function drawRod() {
+  const x = ROD.x, y = ROD.y;
+  ctx.fillStyle = 'rgba(0,0,0,.15)'; ell(x, y, 14, 4);
+  ctx.fillStyle = '#6b7380'; rr(x - 10, y - 8, 20, 8, 3);
+  ctx.fillStyle = '#8f99a6'; rr(x - 2.5, y - 92, 5, 86, 2); ctx.fillStyle = '#d98b3a'; tri(x - 6, y - 90, x + 6, y - 90, x, y - 104);
+}
+function drawFire(k) {
+  const b = BUILD[k], x = b.x, y = b.y, n = S.fire[k];
+  for (let i = 0; i < 5; i++) {
+    const ox = (i - 2) * 16, h = 26 + Math.sin(time * 14 + i * 1.7) * 7 + n;
+    ctx.fillStyle = 'rgba(90,90,90,.35)'; circ(x + ox + Math.sin(time * 2 + i) * 6, y - 40 - h - ((time * 30 + i * 13) % 30), 8);
+    ctx.fillStyle = '#e0662e'; ctx.beginPath(); ctx.moveTo(x + ox - 11, y); ctx.quadraticCurveTo(x + ox - 8, y - h * .6, x + ox, y - h); ctx.quadraticCurveTo(x + ox + 8, y - h * .6, x + ox + 11, y); ctx.fill();
+    ctx.fillStyle = '#f5bd2e'; ctx.beginPath(); ctx.moveTo(x + ox - 6, y); ctx.quadraticCurveTo(x + ox - 4, y - h * .4, x + ox, y - h * .62); ctx.quadraticCurveTo(x + ox + 4, y - h * .4, x + ox + 6, y); ctx.fill();
+  }
+  ctx.fillStyle = 'rgba(59,42,26,.8)'; rr(x - 26, y + 8, 52, 7, 3.5); ctx.fillStyle = '#e0662e'; rr(x - 25, y + 9, 50 * n / 10, 5, 2.5);
 }
 function drawWell() {
   const x = WELL.x, y = WELL.y;
@@ -1255,6 +1437,12 @@ function render() {
   if (done('queseria')) L.push([970, drawDairy]);
   if (done('pozo')) L.push([WELL.y + 8, drawWell]);
   for (const w of wolves) L.push([w.y, () => drawWolf(w)]);
+  for (const c of crows) L.push([c.y, () => drawCrow(c)]);
+  if (coon) L.push([coon.y, () => drawCoon(coon)]);
+  if (taxman) L.push([taxman.y, () => drawTaxman(taxman)]);
+  if (done('espantapajaros')) L.push([SCARE.y, drawScarecrow]);
+  if (done('pararrayos')) L.push([ROD.y, drawRod]);
+  if (CH()) for (const k in S.fire) L.push([BUILD[k].y + 60, () => drawFire(k)]);
   if (done('gallinero')) { L.push([770, drawCoopHouse]); for (const h of hens) L.push([h.y, () => drawHen(h)]) }
   for (const c of cust) L.push([c.y, () => { drawChar(c.x, c.y, {k: c.sp.k, shirt: c.sp.shirt}, c.moving, c.dir); if (c.st === 'in') drawBubble(c) }]);
   for (const h of helpers) L.push([h.y, () => { drawChar(h.x, h.y, {k: 'humano', shirt: '#f5f0e0', overall: h.cap, hat: 'gorra', cap: h.cap}, h.moving, h.dir); drawStack(h.x, h.y, h.carry, h.carry.length) }]);
@@ -1264,7 +1452,7 @@ function render() {
     if (done('horca') && CH()) { ctx.save(); ctx.translate(P.x - P.dir * 14, P.y - 26); ctx.scale(-P.dir, 1); ctx.rotate(P.swing > 0 ? -1.6 * Math.sin(P.swing / .25 * Math.PI) : -.25); drawItem('horca', 0, -6, 1.5); ctx.restore() }
     drawChar(P.x, P.y, {k: 'humano', shirt: '#d9534f', overall: '#3b6fb6', hat: 'paja'}, P.moving, P.dir);
     ctx.globalAlpha = 1;
-    if (drought() && done('pozo')) { drawItem('regadera', P.x + P.dir * 20, P.y - 12, 1); ctx.fillStyle = 'rgba(59,42,26,.8)'; rr(P.x - 20, P.y + 8, 40, 7, 3.5); ctx.fillStyle = '#5bb4f0'; rr(P.x - 19, P.y + 9, 38 * S.water / WATER_MAX, 5, 2.5) }
+    if ((drought() || Object.keys(S.fire).length) && done('pozo')) { drawItem('regadera', P.x + P.dir * 20, P.y - 12, 1); ctx.fillStyle = 'rgba(59,42,26,.8)'; rr(P.x - 20, P.y + 8, 40, 7, 3.5); ctx.fillStyle = '#5bb4f0'; rr(P.x - 19, P.y + 9, 38 * S.water / WATER_MAX, 5, 2.5) }
     drawStack(P.x, P.y, S.stack, Math.max(0, S.stack.length - P.pend), S.stack.length >= capacity());
   }]);
   L.sort((a, b) => a[0] - b[0]).forEach(e => e[1]());
@@ -1285,7 +1473,13 @@ function render() {
       ctx.fillStyle = 'rgba(40,70,120,' + (raining() ? .18 : S.flood * .15) + ')'; ctx.fillRect(0, 0, cw, ch);
       if (raining()) { ctx.strokeStyle = 'rgba(200,225,255,.55)'; ctx.lineWidth = 1.5; ctx.beginPath(); for (let i = 0; i < 90; i++) { const x = ((i * 137.5 + time * 60) % (cw + 60)) - 30, y = ((i * 89.3 + time * 520) % (ch + 40)) - 20; ctx.moveTo(x, y); ctx.lineTo(x - 5, y + 16) } ctx.stroke() }
     }
+    if (storming()) { ctx.fillStyle = 'rgba(20,25,50,.18)'; ctx.fillRect(0, 0, cw, ch) }
     if (P.hurt > 0) { ctx.fillStyle = 'rgba(220,40,40,' + P.hurt * .6 + ')'; ctx.fillRect(0, 0, cw, ch) }
+    if (bolt) {
+      ctx.fillStyle = 'rgba(255,255,240,' + bolt.t * 1.4 + ')'; ctx.fillRect(0, 0, cw, ch);
+      const bx = (bolt.x - cam.x) * scale, by = (bolt.y - cam.y) * scale;
+      ctx.strokeStyle = '#fff8c0'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(bx + 30, 0); let yy = 0, xx = bx + 30; while (yy < by) { yy += 40; xx += (Math.random() - .5) * 50; ctx.lineTo(yy >= by ? bx : xx, Math.min(yy, by)) } ctx.stroke();
+    }
   }
   // goal arrow
   if (goalT && goalT.x != null) {
