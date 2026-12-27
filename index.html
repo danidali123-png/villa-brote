@@ -73,6 +73,24 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #alert[hidden]{display:none}
 @keyframes pop{0%{transform:translateX(-50%) scale(.6);opacity:0}100%{transform:translateX(-50%) scale(1);opacity:1}}
 #dead h1{color:#d9534f;font-size:38px}
+.scoreBox{margin:12px 0 4px;background:#3b2a1a;color:#fffaf0;border-radius:18px;padding:10px 12px}
+.scoreBox:empty{display:none}
+.scoreBox big{display:block;font-size:44px;font-weight:700;line-height:1;color:#f5bd2e;font-variant-numeric:tabular-nums}
+.scoreBox span{font-size:15px;font-weight:600}
+.scoreBox .nr{display:inline-block;margin-top:6px;background:#e0662e;color:#fff;border-radius:999px;padding:2px 12px;font-size:16px;animation:nr 1s ease-in-out infinite alternate}
+@keyframes nr{to{transform:scale(1.08)}}
+.scoreBox ul{list-style:none;margin:8px 0 0;padding:0;font-size:13px;text-align:left;opacity:.9}
+.scoreBox li{display:flex;justify-content:space-between;padding:1px 0}
+.recs{list-style:none;margin:14px 0 0;padding:0;text-align:left;counter-reset:r}
+.recs li{display:grid;grid-template-columns:34px 1fr auto;align-items:center;gap:8px;padding:8px 4px;border-bottom:2px dashed #e7d9bd;counter-increment:r}
+.recs li::before{content:counter(r);display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#e7d9bd;font-weight:700}
+.recs li:nth-child(1)::before{background:#f5bd2e}.recs li:nth-child(2)::before{background:#d6dbe2}.recs li:nth-child(3)::before{background:#e3a66b}
+.recs li.me{background:#fff1c9;border-radius:10px}
+.recs b{font-size:20px;font-variant-numeric:tabular-nums}
+.recs small{display:block;margin:0;font-size:13px;opacity:.75}
+.recs .res{font-size:14px;font-weight:600;text-align:right}
+.recs .res.win{color:#3a8a3a}.recs .res.dead{color:#d9534f}
+.card button.link{background:none;border:0;box-shadow:none;font-size:14px;text-decoration:underline;padding:6px;margin-top:8px;opacity:.6;min-height:0}
 </style>
 </head>
 <body class="inmenu">
@@ -90,6 +108,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
     <p data-t="tagline">Harvest, sell to your neighbours and grow your farm.</p>
     <button id="play" data-t="normal">Normal mode</button>
     <button id="chal" class="alt"><span data-t="challenge">Challenge mode</span> <em data-t="chalTag">You can die</em></button>
+    <button id="recBtn" class="alt" data-t="records">Records</button>
     <div class="lang" role="group" aria-labelledby="langLbl">
       <span id="langLbl" data-t="language">Language</span>
       <div class="seg"><button data-lang="es">Español</button><button data-lang="en">English</button></div>
@@ -97,20 +116,31 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
     <small data-t="controls">Phone: drag your finger to move · PC: WASD or arrow keys</small>
   </div>
 </div>
+<div class="over" id="recs" hidden>
+  <div class="card">
+    <h1 data-t="recTitle">Challenge records</h1>
+    <ol class="recs" id="recList"></ol>
+    <p id="recEmpty" data-t="recEmpty" hidden></p>
+    <div class="row"><button id="recBack" data-t="back">Back</button></div>
+    <button id="recClear" class="link" data-t="recClear">Clear records</button>
+  </div>
+</div>
 <div class="over" id="end" hidden>
   <div class="card">
     <h1 data-t="endTitle">Great Fair celebrated!</h1>
     <p data-t="endText">Sprout Village is celebrating thanks to your farm.</p>
+    <div class="scoreBox" id="score"></div>
     <ul class="stats" id="stats"></ul>
-    <div class="row"><button class="alt" id="newFarm" data-t="newFarm">New farm</button><button id="keep" data-t="keep">Keep playing</button></div>
+    <div class="row"><button class="alt" id="endRec" data-t="seeRec">Records</button><button class="alt" id="newFarm" data-t="newFarm">New farm</button><button id="keep" data-t="keep">Keep playing</button></div>
   </div>
 </div>
 <div class="over" id="dead" hidden>
   <div class="card">
     <h1 data-t="deadTitle">You fell!</h1>
     <p data-t="deadText">The wolves got the better of you.</p>
+    <div class="scoreBox" id="dscore"></div>
     <ul class="stats" id="dstats"></ul>
-    <div class="row"><button class="alt" id="toMenu" data-t="toMenu">Menu</button><button id="retry" data-t="retry">Try again</button></div>
+    <div class="row"><button class="alt" id="deadRec" data-t="seeRec">Records</button><button class="alt" id="toMenu" data-t="toMenu">Menu</button><button id="retry" data-t="retry">Try again</button></div>
   </div>
 </div>
 <div id="alert" hidden></div>
@@ -262,6 +292,8 @@ const TXT = {
     aBugs: '¡Plaga de bichos en los cultivos!', gBugs: '¡Plaga! Pasa por encima de las plantas con bichos', bugsOff: '¡Fuera bichos!',
     aFrost: 'Se acerca una helada: tapa los cultivos que crecen', gFrost: s => 'Helada: pasa por encima para tapar las plantas (' + s + ')', frozen: '¡Helado!',
     aHail: 'Se acerca granizo: esquiva las sombras', gHail: s => 'Granizo: esquiva las sombras que caen (' + s + ')', deadHail: 'El granizo te ha dejado fuera de combate. ¡Inténtalo otra vez!', ironUp: '¡Horca de hierro: doble daño!',
+    records: 'Récords', recTitle: 'Récords del desafío', recEmpty: 'Todavía no hay partidas. ¡Juega el desafío para entrar en la tabla!', back: 'Volver', seeRec: 'Récords', score: 'Puntos', newRec: '¡Nuevo récord!', recPos: n => 'Puesto ' + n + ' de la tabla', recWin: t => 'Gran Feria ' + t, recDead: t => 'Caída ' + t, recClear: 'Borrar récords', recSure: '¿Borrar todos los récords?',
+    scTime: 'Tiempo sobrevivido', scWolves: 'Lobos', scBoss: 'Jefes vencidos', scOrders: 'Encargos', scMoney: 'Dinero ganado', scWin: 'Gran Feria', scHearts: 'Corazones al final', scSpeed: 'Bonus de rapidez',
     stSurv: 'Tiempo sobrevivido', stWolves: 'Lobos derrotados', stWaves: 'Oleadas de lobos', stStorms: 'Sequías y lluvias superadas', stBest: 'Récord del desafío',
   },
   en: {
@@ -313,6 +345,8 @@ const TXT = {
     aBugs: 'Bugs are spreading through the crops!', gBugs: 'Pests! Walk over the plants with bugs', bugsOff: 'Bugs gone!',
     aFrost: 'Frost is coming: cover your growing crops', gFrost: s => 'Frost: walk over plants to cover them (' + s + ')', frozen: 'Frozen!',
     aHail: 'Hail is coming: dodge the shadows', gHail: s => 'Hail: dodge the falling shadows (' + s + ')', deadHail: 'The hail knocked you out. Try again!', ironUp: 'Iron pitchfork: double damage!',
+    records: 'Records', recTitle: 'Challenge records', recEmpty: 'No games yet. Play the challenge to get on the board!', back: 'Back', seeRec: 'Records', score: 'Points', newRec: 'New record!', recPos: n => 'Rank ' + n + ' on the board', recWin: t => 'Great Fair ' + t, recDead: t => 'Fell at ' + t, recClear: 'Clear records', recSure: 'Clear all records?',
+    scTime: 'Time survived', scWolves: 'Wolves', scBoss: 'Bosses beaten', scOrders: 'Requests', scMoney: 'Money earned', scWin: 'Great Fair', scHearts: 'Hearts left', scSpeed: 'Speed bonus',
     stSurv: 'Time survived', stWolves: 'Wolves defeated', stWaves: 'Wolf packs', stStorms: 'Droughts and rains survived', stBest: 'Challenge record',
   },
 };
@@ -343,7 +377,7 @@ const frosty = () => CH() && S.ev.cur && S.ev.cur.k === 'frost' && !done('invern
 const burning = k => CH() && S.fire && S.fire[k] > 0;
 const windy = () => CH() && S.ev.cur && S.ev.cur.k === 'wind', foggy = () => CH() && S.ev.cur && S.ev.cur.k === 'fog';
 const bearOn = () => !!bear && bear.st !== 'dead' && bear.st !== 'flee';
-const wolfHp = () => S.ev.wave >= 2 ? 3 : 2, nBlack = () => S.ct > 2400 ? 2 : S.ct > 1500 ? 1 : 0;
+const wolfHp = () => S.ev.wave >= 1 ? 3 : 2, nBlack = () => S.ct > 2400 ? 2 : S.ct > 1500 ? 1 : 0;
 const bossBusy = T => { const nb = BOSS_T[S.ev.boss || 0]; return !!S.ev.night || !!bear || wolves.some(w => (w.alpha || w.big) && w.st !== 'dead' && w.st !== 'flee') || (nb !== undefined && nb - T < 75) };
 const wolvesOn = () => bearOn() || wolves.some(w => w.st !== 'dead' && w.st !== 'flee') || boars.some(b => b.st !== 'dead' && b.st !== 'flee');
 const lv = k => (S.lv && S.lv[k]) || 0;
@@ -798,13 +832,14 @@ function spawnWolves(n, hp, black = 0) {
   }
 }
 // the big wolf (first real test, around 7-10 min): tougher, bites harder to dodge, a hit does not stop its bite
+const BIG_HP = 12, BIG_SUM = 8;
 function spawnBig() {
   const left = Math.random() < .5, x = left ? 40 : W - 40, y = rnd(500, 900);
-  S.ev.big = 1; wolves.push({x, y, sx: x, sy: y, hp: 8, max: 8, st: 'hunt', t: 0, cd: 1.5, hit: 0, dir: 1, moving: true, age: 0, hen: false, big: true, sp: 175, ang: 0});
+  S.ev.big = 1; wolves.push({x, y, sx: x, sy: y, hp: BIG_HP, max: BIG_HP, st: 'hunt', t: 0, cd: 1.5, hit: 0, dir: 1, moving: true, age: 0, hen: false, big: true, sp: 175, ang: 0});
 }
 function hurtPlayer(w, cause = 'wolf') {
   if ((P.inv > 0 && cause !== 'tax') || S.dead) return;
-  S.hp--; S.regT = 0; P.inv = 1.8; P.hurt = .45; S.cause = cause; if (cause === 'wolf' || cause === 'boar') P.calm = 3; // after a bite no wolf bites for 3 s
+  S.hp--; S.regT = 0; P.inv = 1.8; P.hurt = .45; S.cause = cause; if (cause === 'wolf' || cause === 'boar') P.calm = wolves.some(o => o.big && o.st !== 'dead' && o.st !== 'flee') ? 1.2 : 2.5; // shorter break during the big wolf's fight // after a bite no wolf bites for 3 s
   if (w) { const a = Math.atan2(P.y - w.y, P.x - w.x); P.kb = {x: Math.cos(a) * 90, y: Math.sin(a) * 90} }
   if (cause === 'wolf') for (const o of wolves) if (o !== w && !o.alpha && o.st !== 'dead' && o.st !== 'flee' && dist(o.x, o.y, P.x, P.y) < 120) { const b = Math.atan2(o.y - P.y, o.x - P.x); o.x += Math.cos(b) * 55; o.y += Math.sin(b) * 55; collide(o, 14); if (o.st === 'lunge') o.st = 'hunt'; o.cd = Math.max(o.cd, 1.9) }
   float(tr('ouch'), P.x, P.y - 80, '#ffb3b3'); snd('hurt', 220, .25, 'square', .07, .5); updHud();
@@ -826,13 +861,13 @@ function updWolf(w, dt) {
     return;
   }
   // crouch before biting: a hit during the crouch stops the bite
-  if (w.st === 'lunge') { w.moving = false; w.t -= dt; if (w.t <= 0) { const a = Math.atan2(P.y - w.y, P.x - w.x); w.x += Math.cos(a) * 22; w.y += Math.sin(a) * 22; if (dist(w.x, w.y, P.x, P.y) < (w.alpha ? 54 : w.big ? 48 : 42)) hurtPlayer(w); w.cd = w.alpha ? 2 : w.big ? 1.8 : 1.4; w.st = 'back'; w.t = w.alpha || w.big ? 1 : .7 } return }
+  if (w.st === 'lunge') { w.moving = false; w.t -= dt; if (w.t <= 0) { const a = Math.atan2(P.y - w.y, P.x - w.x); w.x += Math.cos(a) * 22; w.y += Math.sin(a) * 22; if (dist(w.x, w.y, P.x, P.y) < (w.alpha ? 54 : w.big ? 58 : 42)) hurtPlayer(w); w.cd = w.alpha ? 2 : w.big ? 1.8 : 1.4; w.st = 'back'; w.t = w.alpha || w.big ? 1 : .7 } return }
   if (dog && dog.st === 'fight' && dog.tgt === w) { moveTo(w, dog.x, dog.y, w.sp || 150, dt); collide(w, 14); if (dist(w.x, w.y, dog.x, dog.y) < 34 && w.cd <= 0) { w.cd = 1.7; dog.hp--; dog.hit = .25; snd('yelp', 700, .1, 'triangle', .05, .5); if (dog.hp <= 0) { dog.st = 'ko'; dog.t = 30; dog.tgt = null; float(tr('dogKO'), dog.x, dog.y - 40, '#ffd0a0') } } return }
   // hunt the farmer: the pack spreads out and comes from different sides
   const dP = dist(w.x, w.y, P.x, P.y);
   if (dP > 90 && !w.alpha && !w.big) moveTo(w, P.x + Math.cos(w.ang || 0) * 60, P.y + Math.sin(w.ang || 0) * 60, w.sp || 150, dt); else moveTo(w, P.x, P.y, w.sp || 150, dt);
   collide(w, w.alpha ? 20 : w.big ? 17 : 14);
-  if (dP < (w.alpha ? 60 : w.big ? 52 : 44) && w.cd <= 0 && !(P.calm > 0)) { w.st = 'lunge'; w.t = w.alpha ? .8 : w.big ? .5 : .32 }
+  if (dP < (w.alpha ? 60 : w.big ? 52 : 44) && w.cd <= 0 && (w.big || !(P.calm > 0))) { w.st = 'lunge'; w.t = w.alpha ? .8 : w.big ? .35 : .32 }
 }
 function updChallenge(dt) {
   S.ct += dt; const T = S.ct, E = S.ev; if (P.calm > 0) P.calm -= dt;
@@ -846,7 +881,7 @@ function updChallenge(dt) {
   if (bear) E.lastBoar = T;
   if (bossBusy(T)) E.lastBossT = T;
   if (T >= E.wolfT && (T - (E.lastBoar ?? -99) < 30 || T - (E.lastBossT ?? -99) < 25)) E.wolfT = T + 5;
-  if (T >= E.wolfT) { const big = !E.big && T >= 420; spawnWolves(Math.min(T > 2400 ? 5 : 4, E.wave ? 3 + Math.floor((E.wave - 1) / 4) : 2), wolfHp(), big ? 0 : nBlack()); if (big) spawnBig(); E.wave++; E.wolfT = T + (rnd(130, 170) - Math.min(30, E.wave * 3)) * sk(3); E.wW = 0 }
+  if (T >= E.wolfT) { const big = !E.big && T >= 420; spawnWolves(big ? 5 : Math.min(T > 2400 ? 5 : 4, E.wave ? 3 + Math.floor((E.wave - 1) / 4) : 2), wolfHp(), big ? 0 : nBlack()); if (big) spawnBig(); E.wave++; E.wolfT = T + (rnd(130, 170) - Math.min(30, E.wave * 3)) * sk(3); E.wW = 0 }
   // season change (announced a few seconds late so it does not hide the tax collector)
   const sea = seasonAt(Math.max(0, T - 4));
   if (sea !== (E.sea || 0)) { E.sea = sea; showAlert(tr('aSeason')[sea], 'sun'); fanfare(); updClock(true); const wg = WAGE * ['pastor', 'apicultor'].filter(done).length; if (wg) { const p = Math.min(S.money, wg); S.money -= p; S.wagesPaid = (S.wagesPaid || 0) + p; updHud(); setTimeout(() => { if (playing) float(tr('wages')(wg), P.x, P.y - 110, '#ffd0a0') }, 1500) } }
@@ -864,7 +899,7 @@ function updChallenge(dt) {
     if (T >= E.night) { E.night = 0; S.money += 150; S.bosses = (S.bosses || 0) + 1; updHud(); showAlert(tr('nightWin'), 'sun'); fanfare(); burst(P.x, P.y - 40) }
   }
   const bigW = wolves.find(w => w.big && w.st !== 'dead' && w.st !== 'flee');
-  if (bigW && (bigW.sumT = (bigW.sumT ?? 14) - dt) <= 0) { bigW.sumT = 14; if (wolves.filter(w => !w.big && w.st !== 'dead' && w.st !== 'flee').length < 2) { spawnWolves(1, wolfHp()); howl() } }
+  if (bigW && (bigW.sumT = (bigW.sumT ?? BIG_SUM) - dt) <= 0) { bigW.sumT = BIG_SUM; if (wolves.filter(w => !w.big && w.st !== 'dead' && w.st !== 'flee').length < 3) { spawnWolves(1, wolfHp()); howl() } }
   const alpha = wolves.find(w => w.alpha && w.st !== 'dead' && w.st !== 'flee');
   if (alpha && (alpha.sumT -= dt) <= 0) { alpha.sumT = 12; if (wolves.filter(w => !w.alpha && w.st !== 'dead' && w.st !== 'flee').length < 2) { spawnWolves(1, wolfHp()); howl() } }
   updBear(dt); updOrder(dt, T); updWind(dt); updMoles(dt, T); updHives(dt, T); updDog(dt, T);
@@ -1141,7 +1176,7 @@ function updTax(dt, T) {
   // the collector waits until a boss is over (they share the 20:00, 35:00 and 50:00 marks)
   if (!taxman && T >= E.taxT && bossBusy(T)) E.taxT = T + 5;
   if (!taxman && T >= E.taxT) {
-    const amt = E.taxN ? Math.min(400, 40 + 40 * E.taxN) : 50; E.taxN++; E.taxT = 600 + 300 * E.taxN;
+    const amt = E.taxN ? Math.min(400, 40 + 40 * E.taxN) : 120; E.taxN++; E.taxT = 600 + 300 * E.taxN;
     taxman = {x: -40, y: 95, amt, st: 'in', t: 20, dir: 1, moving: true, wp: [{x: TAXSPOT.x, y: 95}, TAXSPOT]};
     showAlert(tr('aTax')(amt), 'sun');
   }
@@ -1312,9 +1347,59 @@ function die() {
   try { localStorage.removeItem(KEY()) } catch (e) {}
   const ul = document.getElementById('dstats'); ul.textContent = '';
   document.querySelector('#dead [data-t=deadText]').textContent = tr({tax: 'deadTax', boar: 'deadBoar', hail: 'deadHail', bear: 'deadBear', bees: 'deadBees'}[S.cause] || 'deadWolf');
+  showScore(document.getElementById('dscore'), saveRecord(false));
   rowsTo(ul, [[tr('stSurv'), fmtT(S.ct)], [tr('stEarned'), S.earned || 0], [tr('stWolves'), S.kills], [tr('stStorms'), S.ev.storms], [tr('stTax'), S.taxPaid], [tr('stOrders'), S.orders || 0]]);
   setTimeout(() => { document.body.classList.add('inmenu'); document.getElementById('dead').hidden = false }, 900);
 }
+// ---------- score and records (challenge) ----------
+const REC_KEY = 'villabrote_records';
+function calcScore(win) {
+  const t = win ? (S.endT || S.ct) : S.ct, rows = [];
+  rows.push(['scTime', win ? 12000 : Math.round(t * 3)]);
+  rows.push(['scWolves', (S.kills || 0) * 10]);
+  rows.push(['scBoss', (S.bosses || 0) * 250]);
+  rows.push(['scOrders', (S.orders || 0) * 60]);
+  rows.push(['scMoney', Math.round((S.earned || 0) / 10)]);
+  if (win) { rows.push(['scWin', 3000]); rows.push(['scHearts', S.hp * 500]); rows.push(['scSpeed', Math.max(0, Math.round((3900 - t) * 5))]) }
+  return {total: rows.reduce((a, r) => a + r[1], 0), rows: rows.filter(r => r[1] > 0), t};
+}
+function loadRecs() { try { const r = JSON.parse(localStorage.getItem(REC_KEY) || '[]'); return Array.isArray(r) ? r : [] } catch (e) { return [] } }
+function saveRecord(win) {
+  if (!CH() || S.scored) return null;
+  S.scored = true;
+  const sc = calcScore(win), now = new Date(), id = now.getTime();
+  const rec = {s: sc.total, t: Math.round(sc.t), w: win ? 1 : 0, k: S.kills || 0, b: S.bosses || 0, d: now.toISOString().slice(0, 10), id};
+  const list = loadRecs(); list.push(rec); list.sort((a, b) => b.s - a.s);
+  const pos = list.findIndex(r => r.id === id) + 1, top = list.slice(0, 10);
+  try { localStorage.setItem(REC_KEY, JSON.stringify(top)) } catch (e) {}
+  lastRecId = pos <= 10 ? id : null;
+  return {sc, pos, best: pos === 1 && list.length > 1, first: list.length === 1};
+}
+let lastRecId = null;
+function showScore(box, r) {
+  box.textContent = ''; if (!r) return;
+  const big = document.createElement('big'), lbl = document.createElement('span'); big.textContent = r.sc.total.toLocaleString(lang === 'es' ? 'es-ES' : 'en-US'); lbl.textContent = tr('score');
+  box.append(big, lbl);
+  if (r.best) { const nr = document.createElement('div'); nr.className = 'nr'; nr.textContent = tr('newRec'); box.append(document.createElement('br'), nr) }
+  else if (r.pos <= 10) { const p = document.createElement('div'); p.style.cssText = 'font-size:14px;margin-top:4px;opacity:.85'; p.textContent = tr('recPos')(r.pos); box.append(p) }
+  const ul = document.createElement('ul');
+  for (const [k, v] of r.sc.rows) { const li = document.createElement('li'), a = document.createElement('span'), b = document.createElement('b'); a.textContent = tr(k); b.textContent = '+' + v; li.append(a, b); ul.append(li) }
+  box.append(ul);
+}
+function openRecords(from) {
+  const ol = document.getElementById('recList'), list = loadRecs(); ol.textContent = '';
+  document.getElementById('recEmpty').hidden = list.length > 0; document.getElementById('recClear').hidden = !list.length;
+  for (const r of list) {
+    const li = document.createElement('li'), mid = document.createElement('div'), b = document.createElement('b'), sm = document.createElement('small'), res = document.createElement('div');
+    if (r.id === lastRecId) li.className = 'me';
+    b.textContent = r.s.toLocaleString(lang === 'es' ? 'es-ES' : 'en-US'); sm.textContent = r.d.split('-').reverse().join('/') + ' · ' + r.k + ' ' + tr('scWolves').toLowerCase();
+    mid.append(b, sm); res.className = 'res ' + (r.w ? 'win' : 'dead'); res.textContent = r.w ? tr('recWin')(fmtT(r.t)) : tr('recDead')(fmtT(r.t));
+    li.append(mid, res); ol.append(li);
+  }
+  recFrom = from; for (const id of ['intro', 'end', 'dead']) document.getElementById(id).hidden = true;
+  document.getElementById('recs').hidden = false;
+}
+let recFrom = 'intro';
 function rowsTo(ul, rows) { for (const [a, b] of rows) { const li = document.createElement('li'), s1 = document.createElement('span'), s2 = document.createElement('b'); s1.textContent = a; s2.textContent = b; li.append(s1, s2); ul.append(li) } }
 
 // ---------- goal / hud ----------
@@ -2279,6 +2364,11 @@ function enter(m) {
 }
 document.getElementById('play').addEventListener('click', () => enter('normal'));
 document.getElementById('chal').addEventListener('click', () => enter('chal'));
+document.getElementById('recBtn').addEventListener('click', () => openRecords('intro'));
+document.getElementById('deadRec').addEventListener('click', () => openRecords('dead'));
+document.getElementById('endRec').addEventListener('click', () => openRecords('end'));
+document.getElementById('recBack').addEventListener('click', () => { document.getElementById('recs').hidden = true; document.getElementById(recFrom).hidden = false });
+document.getElementById('recClear').addEventListener('click', () => { if (confirm(tr('recSure'))) { try { localStorage.removeItem(REC_KEY) } catch (e) {} lastRecId = null; openRecords(recFrom) } });
 document.getElementById('home').addEventListener('click', () => { playing = false; joy = null; for (const k in keys) keys[k] = false; saveLS(); document.body.classList.add('inmenu'); document.getElementById('intro').hidden = false });
 document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => { lang = b.dataset.lang; try { localStorage.setItem('villabrote_lang', lang) } catch (e) {} applyLang(); if (S) updGoal() }));
 const sb = document.getElementById('snd');
@@ -2292,6 +2382,8 @@ document.getElementById('yes').addEventListener('click', () => { resetFarm(); do
 const fmtT = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
 function showEnd() {
   const ul = document.getElementById('stats'); ul.textContent = '';
+  const scb = document.getElementById('score'); if (CH()) { const r = saveRecord(true); if (r) showScore(scb, r) } else scb.textContent = '';
+  document.getElementById('endRec').hidden = !CH();
   const rows = [[tr('stTime'), fmtT(S.endT || S.playT || 0)], [tr('stEarned'), S.earned || 0], [tr('stServed'), S.served || 0], [tr('stRides'), S.rides || 0],
     ...(CH() ? [[tr('stWolves'), S.kills], [tr('stStorms'), S.ev.storms], [tr('stOrders'), S.orders || 0], [tr('stBest'), (() => { try { return fmtT(+localStorage.getItem('villabrote_best') || S.endT) } catch (e) { return '-' } })()]] : []),
     ...Object.keys(PRICE).filter(k => (S.sold || {})[k]).map(k => [tr('prod')[k], tr('sold')(S.sold[k])])];
