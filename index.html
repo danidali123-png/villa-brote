@@ -54,12 +54,24 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .seg{display:flex;border:3px solid #3b2a1a;border-radius:999px;overflow:hidden}
 .card .seg button{margin:0;box-shadow:none;border:0;border-radius:0;padding:8px 16px;font-size:17px;background:#fff}
 .card .seg button[aria-pressed=true]{background:#7cbf5a;color:#fff}
+.hearts{padding:6px 10px;gap:4px}
+.hearts[hidden]{display:none}
+.hearts svg{width:24px;height:24px;display:block}
+.hearts .off{opacity:.25;filter:grayscale(1)}
+#alert{position:fixed;left:50%;top:26%;transform:translateX(-50%);max-width:calc(100vw - 32px);background:#fffaf0;border:3px solid #3b2a1a;border-radius:18px;box-shadow:0 5px 0 #3b2a1a;padding:10px 18px;font-weight:700;font-size:20px;text-align:center;pointer-events:none;animation:pop .35s ease-out}
+#alert.red{background:#d9534f;color:#fff}
+#alert.blue{background:#5b8fd6;color:#fff}
+#alert.sun{background:#f5bd2e}
+#alert[hidden]{display:none}
+@keyframes pop{0%{transform:translateX(-50%) scale(.6);opacity:0}100%{transform:translateX(-50%) scale(1);opacity:1}}
+#dead h1{color:#d9534f;font-size:38px}
 </style>
 </head>
 <body class="inmenu">
 <canvas id="c"></canvas>
 <div id="hud">
   <div class="pill"><span class="coin"></span><b id="m">0</b></div>
+  <div class="pill hearts" id="hp" hidden><svg viewBox="0 0 24 24"><path d="M12 21s-8.5-5.2-8.5-11.2A4.8 4.8 0 0 1 12 6.6a4.8 4.8 0 0 1 8.5 3.2C20.5 15.8 12 21 12 21z" fill="#e5484d" stroke="#3b2a1a" stroke-width="2"/></svg><svg viewBox="0 0 24 24"><path d="M12 21s-8.5-5.2-8.5-11.2A4.8 4.8 0 0 1 12 6.6a4.8 4.8 0 0 1 8.5 3.2C20.5 15.8 12 21 12 21z" fill="#e5484d" stroke="#3b2a1a" stroke-width="2"/></svg><svg viewBox="0 0 24 24"><path d="M12 21s-8.5-5.2-8.5-11.2A4.8 4.8 0 0 1 12 6.6a4.8 4.8 0 0 1 8.5 3.2C20.5 15.8 12 21 12 21z" fill="#e5484d" stroke="#3b2a1a" stroke-width="2"/></svg></div>
   <div id="goal"></div>
   <div class="btns"><button id="home" aria-label="Menu">≡</button><button id="snd" aria-label="Sound">♪</button><button id="rst" aria-label="Restart">↺</button></div>
 </div>
@@ -68,7 +80,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
     <h1 data-t="title">Sprout Village</h1>
     <p data-t="tagline">Harvest, sell to your neighbours and grow your farm.</p>
     <button id="play" data-t="normal">Normal mode</button>
-    <button id="chal" class="alt" disabled><span data-t="challenge">Challenge mode</span> <em data-t="soon">Coming soon</em></button>
+    <button id="chal" class="alt"><span data-t="challenge">Challenge mode</span> <em data-t="chalTag">You can die</em></button>
     <div class="lang" role="group" aria-labelledby="langLbl">
       <span id="langLbl" data-t="language">Language</span>
       <div class="seg"><button data-lang="es">Español</button><button data-lang="en">English</button></div>
@@ -84,6 +96,15 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
     <div class="row"><button class="alt" id="newFarm" data-t="newFarm">New farm</button><button id="keep" data-t="keep">Keep playing</button></div>
   </div>
 </div>
+<div class="over" id="dead" hidden>
+  <div class="card">
+    <h1 data-t="deadTitle">You fell!</h1>
+    <p data-t="deadText">The wolves got the better of you.</p>
+    <ul class="stats" id="dstats"></ul>
+    <div class="row"><button class="alt" id="toMenu" data-t="toMenu">Menu</button><button id="retry" data-t="retry">Try again</button></div>
+  </div>
+</div>
+<div id="alert" hidden></div>
 <div class="over" id="ask" hidden>
   <div class="card">
     <p><b data-t="askTitle">Start a new farm?</b></p>
@@ -137,6 +158,11 @@ const HELPERS = {
 };
 const CAPS = {ayudante: '#3aa35b', ayudante2: '#e0662e', lechero: '#5b8fd6', cajero: '#f5bd2e'};
 const CASHIER = {x: 845, y: 405};
+// challenge mode: pitchfork + wolves, drought (well + watering can), rain and floods
+const WELL = {x: 520, y: 650}, WATER_MAX = 12, HP_MAX = 3, COOP = {x: 690, y: 730, w: 220, h: 140};
+const CH_PADS = [{id: 'horca', price: 2, x: 720, y: 500, icon: 'horca'}, PADS[0], {id: 'pozo', price: 40, x: WELL.x, y: WELL.y, icon: 'regadera'}, ...PADS.slice(1)];
+const pads = () => mode === 'chal' ? CH_PADS : PADS;
+const CH = () => mode === 'chal';
 const SPECIES = [
   {n: 'Rita', k: 'mapache', shirt: '#5b8fd6'}, {n: 'Bruno', k: 'oso', shirt: '#d9534f'},
   {n: 'Lola', k: 'conejo', shirt: '#e889b5'}, {n: 'Zuri', k: 'zorro', shirt: '#3fa58a'},
@@ -165,6 +191,13 @@ const TXT = {
     gDeliver: 'Lleva la cosecha al puesto', gHarvest: 'Pasa por encima de los cultivos para cosecharlos',
     gGrowing: 'La cosecha está creciendo…', gNext: (n, r) => 'Siguiente: ' + n + ' (' + r + ')',
     gDone: '¡Feria celebrada! Modo libre', soonCows: 'Pronto: vacas y quesería', stand: 'Puesto',
+    chalTag: 'Puedes morir', pad_horca: 'Horca', pad_pozo: 'Pozo y regadera', well: 'Pozo',
+    aWolves: '¡Se acercan lobos!', aWolvesNo: '¡Se acercan lobos! Compra la horca', aSun: 'Ola de calor: prepárate para regar', aRain: 'Va a llover: los campos se inundarán',
+    gWolves: '¡Lobos! Acércate para golpearlos con la horca', gWolvesNo: '¡Lobos! Compra la horca para defenderte',
+    gSun: s => 'Sequía: riega los cultivos (' + s + ')', gSunNo: s => 'Sequía: sin regar crecen muy lento (' + s + ')', gWater: 'Regadera vacía: rellénala en el pozo',
+    gRain: s => 'Inundación: cosecha rápido o se pudre (' + s + ')', rotten: '¡Podrido!', henLost: '¡Se llevó una gallina!', henBack: '¡Gallina a salvo!', ouch: '¡Ay!', refill: '¡Agua!',
+    deadTitle: '¡Has caído!', deadText: 'Los lobos han podido contigo. ¡Inténtalo otra vez!', retry: 'Reintentar', toMenu: 'Menú',
+    stSurv: 'Tiempo sobrevivido', stWolves: 'Lobos derrotados', stWaves: 'Oleadas de lobos', stStorms: 'Sequías y lluvias superadas', stBest: 'Récord del desafío',
   },
   en: {
     title: 'Sprout Village', tagline: 'Grow your farm and save up to throw the village’s Great Fair.',
@@ -187,6 +220,13 @@ const TXT = {
     gDeliver: 'Take your harvest to the stand', gHarvest: 'Walk over the crops to harvest them',
     gGrowing: 'Your crops are growing…', gNext: (n, r) => 'Next: ' + n + ' (' + r + ')',
     gDone: 'Fair celebrated! Free play', soonCows: 'Coming soon: cows and cheese', stand: 'Stand',
+    chalTag: 'You can die', pad_horca: 'Pitchfork', pad_pozo: 'Well and watering can', well: 'Well',
+    aWolves: 'Wolves are coming!', aWolvesNo: 'Wolves are coming! Buy the pitchfork', aSun: 'Heatwave: get ready to water', aRain: 'Rain is coming: the fields will flood',
+    gWolves: 'Wolves! Get close to hit them with the pitchfork', gWolvesNo: 'Wolves! Buy the pitchfork to defend yourself',
+    gSun: s => 'Drought: water your crops (' + s + ')', gSunNo: s => 'Drought: dry crops grow very slowly (' + s + ')', gWater: 'Watering can empty: refill it at the well',
+    gRain: s => 'Flood: harvest fast or it rots (' + s + ')', rotten: 'Rotten!', henLost: 'A hen was taken!', henBack: 'Hen saved!', ouch: 'Ouch!', refill: 'Water!',
+    deadTitle: 'You fell!', deadText: 'The wolves got the better of you. Try again!', retry: 'Try again', toMenu: 'Menu',
+    stSurv: 'Time survived', stWolves: 'Wolves defeated', stWaves: 'Wolf packs', stStorms: 'Droughts and rains survived', stBest: 'Challenge record',
   },
 };
 let lang = (() => { try { const l = localStorage.getItem('villabrote_lang'); if (l === 'es' || l === 'en') return l } catch (e) {} return (navigator.language || '').toLowerCase().startsWith('es') ? 'es' : 'en' })();
@@ -206,10 +246,13 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 
 // ---------- state ----------
 let S, P, tiles = [], cust = [], queue = [], helpers = [], hens = [], cows = [], dairyT = 0, riders = [], rqueue = [], horses = [], rspawnT = 3;
-let flyers = [], floats = [], confetti = [];
-let mode = 'normal', spawnT = 1, padT = 0, padLock = false, cd = {h: 0, d: 0, c: 0, p: 0, e: 0, m: 0, q: 0, k: 0, cash: 0, f: 0, hc: 0}, time = 0, saveT = 0, playing = false;
-const fresh = () => ({money: 0, coins: 0, done: [], paid: {}, shelf: {trigo: 0, zanahoria: 0, huevo: 0, leche: 0, queso: 0}, stack: [], px: 600, py: 520, tray: 0, fin: false, milk: 0, dIn: 0, dOut: 0, made: 0, milked: 0, taken: 0, lv: {}, hay: 0, hcoins: 0, rides: 0, playT: 0, endT: 0, earned: 0, served: 0, sold: {}});
+let flyers = [], floats = [], confetti = [], wolves = [];
+let mode = 'normal', spawnT = 1, padT = 0, padLock = false, cd = {h: 0, d: 0, c: 0, p: 0, e: 0, m: 0, q: 0, k: 0, cash: 0, f: 0, hc: 0, atk: 0, w: 0}, time = 0, saveT = 0, playing = false;
+const fresh = () => ({money: 0, coins: 0, done: [], paid: {}, shelf: {trigo: 0, zanahoria: 0, huevo: 0, leche: 0, queso: 0}, stack: [], px: 600, py: 520, tray: 0, fin: false, milk: 0, dIn: 0, dOut: 0, made: 0, milked: 0, taken: 0, lv: {}, hay: 0, hcoins: 0, rides: 0, playT: 0, endT: 0, earned: 0, served: 0, sold: {},
+  hp: HP_MAX, ct: 0, regT: 0, water: 0, hens: 3, henT: 0, flood: 0, kills: 0, rotten: 0, ev: {wolfT: 180, wave: 0, wthT: 300, wthK: 'sun', cur: null, storms: 0}});
 const done = id => S.done.includes(id);
+const drought = () => CH() && S.ev.cur && S.ev.cur.k === 'sun', raining = () => CH() && S.ev.cur && S.ev.cur.k === 'rain';
+const wolvesOn = () => wolves.some(w => w.st !== 'dead' && w.st !== 'flee');
 const lv = k => (S.lv && S.lv[k]) || 0;
 const capacity = () => done('mochila') ? 16 + 4 * lv('mochila') : 8;
 const speed = () => done('botas') ? 300 + 20 * lv('velocidad') : 215;
@@ -222,29 +265,32 @@ function upgradePads() {
 const products = () => ['trigo', ...(done('zanahoria') ? ['zanahoria'] : []), ...(done('gallinero') ? ['huevo'] : []), ...(done('vacas') ? ['leche'] : []), ...(done('queseria') ? ['queso'] : [])];
 const fieldOn = f => !f.req || done(f.req);
 const serial = () => ({...S, px: P.x, py: P.y});
+const KEY = () => mode === 'chal' ? 'villabrote_chal_v1' : 'villabrote_v1';
 
-function loadLS() { try { return JSON.parse(localStorage.getItem('villabrote_v1')) } catch (e) { return null } }
-function saveLS() { try { localStorage.setItem('villabrote_v1', JSON.stringify(serial())) } catch (e) {} }
+function loadLS() { try { const d = JSON.parse(localStorage.getItem(KEY())); return d && !d.dead ? d : null } catch (e) { return null } }
+function saveLS() { if (S.dead) return; try { localStorage.setItem(KEY(), JSON.stringify(serial())) } catch (e) {} }
 
 function start(d) {
-  const saved = (d && d.S) || loadLS();
+  if (d && d.mode) mode = d.mode;
+  const saved = (d && d.S && !d.S.dead) ? d.S : loadLS();
   S = Object.assign(fresh(), saved || {});
+  S.ev = Object.assign(fresh().ev, S.ev || {});
   S.shelf = Object.assign({trigo: 0, zanahoria: 0, huevo: 0, leche: 0, queso: 0}, S.shelf || {});
   P = {x: S.px, y: S.py, dir: 1, moving: false, pend: 0};
   tiles = [];
-  FIELDS.forEach(f => { for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) tiles.push({f, x: f.cx + (i - 1) * TS, y: f.cy + (j - 1) * TS, g: 1}) });
-  cust = []; queue = []; flyers = []; floats = []; confetti = [];
+  FIELDS.forEach(f => { for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) tiles.push({f, x: f.cx + (i - 1) * TS, y: f.cy + (j - 1) * TS, g: 1, wet: false, rot: 0}) });
+  cust = []; queue = []; flyers = []; floats = []; confetti = []; wolves = [];
   helpers = Object.keys(HELPERS).filter(done).map(makeHelper);
-  hens = done('gallinero') ? makeHens() : [];
+  hens = done('gallinero') ? makeHens(CH() ? S.hens : 3) : [];
   cows = done('vacas') ? makeCows() : []; dairyT = 0;
   horses = done('hipica') ? makeHorses() : []; riders = []; rqueue = [];
-  window.claude?.hot?.snapshot?.(() => ({S: serial()}));
+  window.claude?.hot?.snapshot?.(() => ({S: serial(), mode}));
   updHud();
 }
 const makeHelper = id => ({id, ...HELPERS[id], x: HELPERS[id].home.x, y: HELPERS[id].home.y, st: '', carry: [], cd: 0, dir: 1, moving: false});
 const makeHorses = () => [0, 1].map(i => ({x: 1200 + i * 60, y: 465, gx: 1200 + i * 60, gy: 465, dir: i ? -1 : 1, st: 'idle', t: 0, rider: null}));
 const makeCows = () => [0, 1].map(i => ({x: 370 + i * 60, y: 960, tx: 400, ty: 960, dir: i ? -1 : 1, t: rnd(0, 3)}));
-const makeHens = () => [0, 1, 2].map(i => ({x: 760 + i * 30, y: 810, tx: 800, ty: 810, dir: 1, t: rnd(0, 2)}));
+const makeHens = (n = 3) => Array.from({length: n}, (_, i) => i).map(i => ({x: 760 + i * 30, y: 810, tx: 800, ty: 810, dir: 1, t: rnd(0, 2)}));
 
 // ---------- audio ----------
 let ac = null, muted = false; const last = {};
@@ -297,6 +343,7 @@ function obstacles() {
   if (done('vacas')) o.push({x: 320, y: 900, w: 160, h: 100});
   if (done('queseria')) o.push({x: 590, y: 905, w: 120, h: 65});
   if (done('hipica')) o.push({x: HIP.x, y: HIP.y, w: HIP.w, h: HIP.h});
+  if (done('pozo')) o.push({x: WELL.x - 20, y: WELL.y - 14, w: 40, h: 26});
   return o;
 }
 function collide(o, r) {
@@ -321,7 +368,10 @@ function update(dt) {
   // player
   const v = inputVec();
   P.moving = Math.hypot(v.x, v.y) > .05;
-  P.x += v.x * speed() * dt; P.y += v.y * speed() * dt;
+  const mud = CH() && S.flood > .5 && FIELDS.some(f => fieldOn(f) && Math.abs(P.x - f.cx) < 82 && Math.abs(P.y - f.cy) < 82) ? .7 : 1;
+  if (P.kb) { P.x += P.kb.x * dt * 6; P.y += P.kb.y * dt * 6; P.kb.x *= .85; P.kb.y *= .85; if (Math.hypot(P.kb.x, P.kb.y) < 5) P.kb = null }
+  P.x += v.x * speed() * mud * dt; P.y += v.y * speed() * mud * dt;
+  P.inv = Math.max(0, (P.inv || 0) - dt); P.hurt = Math.max(0, (P.hurt || 0) - dt); P.swing = Math.max(0, (P.swing || 0) - dt);
   if (Math.abs(v.x) > .1) P.dir = Math.sign(v.x);
   collide(P, 16);
   const cap = capacity();
@@ -329,16 +379,22 @@ function update(dt) {
   // crops
   for (const t of tiles) {
     if (!fieldOn(t.f)) continue;
-    if (t.g < 1) t.g = Math.min(1, t.g + dt / (GROW[t.f.type] * growMul()));
-    else if (S.stack.length < cap && cd.h <= 0 && dist(P.x, P.y, t.x, t.y) < 38) {
-      t.g = 0; S.stack.push(t.f.type); P.pend++; cd.h = .05;
+    if (t.g < 1) {
+      const wm = drought() ? (t.wet ? 1.5 : .15) : raining() ? 1.25 : 1;
+      t.g = Math.min(1, t.g + dt / (GROW[t.f.type] * growMul()) * wm);
+      if (drought() && !t.wet && done('pozo') && S.water > 0 && dist(P.x, P.y, t.x, t.y) < 40) { t.wet = true; t.splash = .4; S.water--; snd('w', 900, .06, 'sine', .04, .6) }
+      t.rot = 0;
+    } else if (CH() && S.flood > .6 && (t.rot = (t.rot || 0) + dt) > 8) {
+      t.g = 0; t.rot = 0; t.wet = false; S.rotten++; float(tr('rotten'), t.x, t.y - 20, '#c9a27a'); snd('rot', 180, .15, 'sawtooth', .03, .6);
+    } else if (S.stack.length < cap && cd.h <= 0 && dist(P.x, P.y, t.x, t.y) < 38) {
+      t.g = 0; t.wet = false; t.rot = 0; S.stack.push(t.f.type); P.pend++; cd.h = .05;
       fly(t.f.type, t.x, t.y - 10, () => ({x: P.x, y: P.y - 50 - (S.stack.length - 1) * 8}), .25, 1, () => P.pend--);
       snd('h', 520 + S.stack.length * 25, .07, 'triangle', .06);
     }
   }
   // eggs
   if (done('gallinero')) {
-    S.tray = Math.min(12, S.tray + dt / 3.5);
+    S.tray = Math.min(12, S.tray + dt / 3.5 * (CH() ? S.hens / 3 : 1));
     if (S.tray >= 1 && S.stack.length < cap && cd.e <= 0 && dist(P.x, P.y, TRAY.x, TRAY.y) < 55) {
       S.tray -= 1; S.stack.push('huevo'); P.pend++; cd.e = .08;
       fly('huevo', TRAY.x, TRAY.y, () => ({x: P.x, y: P.y - 50 - (S.stack.length - 1) * 8}), .25, 1, () => P.pend--);
@@ -450,6 +506,8 @@ function update(dt) {
     riders = riders.filter(r => !r.gone);
     for (const h of horses) updHorse(h, dt);
   }
+  if (CH()) updChallenge(dt);
+  if (S.dead) return;
   // fx
   for (const f of flyers) { f.t += dt; if (f.t >= f.d && !f.fin) { f.fin = true; f.done?.() } }
   flyers = flyers.filter(f => !f.fin);
@@ -463,9 +521,9 @@ function update(dt) {
 }
 
 function visiblePads() {
-  const i = PADS.findIndex(p => !done(p.id));
+  const L = pads(), i = L.findIndex(p => !done(p.id));
   if (i < 0) return [];
-  return PADS.slice(i, i + 2).filter(p => !done(p.id) && (p.id !== 'feria' || PADS[i].id === 'feria'));
+  return L.slice(i, i + 2).filter(p => !done(p.id) && (p.id !== 'feria' || L[i].id === 'feria'));
 }
 function unlock(p) {
   if (p.up) {
@@ -479,10 +537,12 @@ function unlock(p) {
   if (HELPERS[p.id]) helpers.push(makeHelper(p.id));
   if (p.id === 'vacas') { cows = makeCows(); S.milk = 2 }
   if (p.id === 'hipica') { horses = makeHorses(); S.hay = 5 }
+  if (p.id === 'pozo') S.water = WATER_MAX;
   if (p.id === 'mochila') float(tr('cap16'), P.x, P.y - 90);
   if (p.id === 'botas') float(tr('faster'), P.x, P.y - 90);
   if (p.id === 'feria') {
     S.fin = true; S.endT = S.playT;
+    if (CH()) try { const b = +localStorage.getItem('villabrote_best') || 0; if (!b || S.endT < b) localStorage.setItem('villabrote_best', String(Math.round(S.endT))) } catch (e) {}
     [[930, 230], [1100, 230], [1015, 200]].forEach(([x, y], i) => setTimeout(() => { burst(x, y); fanfare() }, 500 + i * 500));
     setTimeout(showEnd, 2600);
   }
@@ -573,7 +633,7 @@ function updHelper(h, dt) {
     if (!t) { if (h.carry.length) h.st = 'deliver'; else moveTo(h, h.home.x, h.home.y, 90, dt); return }
     moveTo(h, t.x, t.y + 4, 140, dt);
     if (dist(h.x, h.y, t.x, t.y + 4) < 14 && h.cd <= 0) {
-      t.g = 0; h.carry.push(k); h.cd = .2;
+      t.g = 0; t.wet = false; t.rot = 0; h.carry.push(k); h.cd = .2;
       fly(k, t.x, t.y - 10, hTop(h), .25);
     }
   } else {
@@ -606,15 +666,112 @@ function updBarnHelper(h, dt) {
   }
 }
 
+// ---------- challenge mode ----------
+let alertT = null;
+const alertEl = document.getElementById('alert');
+function showAlert(txt, cls) { alertEl.textContent = txt; alertEl.className = cls; alertEl.hidden = false; clearTimeout(alertT); alertT = setTimeout(() => alertEl.hidden = true, 3500) }
+function howl() { if (!ac || muted) return; snd('howl', 300, .9, 'sine', .06, 2.2); setTimeout(() => snd('howl2', 340, .8, 'sine', .05, 1.9), 500) }
+function spawnWolves(n, hp) {
+  for (let i = 0; i < n; i++) {
+    const side = Math.random() * 3 | 0;
+    const x = side === 0 ? 40 : side === 1 ? W - 40 : rnd(120, W - 120), y = side === 2 ? H - 40 : rnd(400, 1000);
+    const coop = done('gallinero') && S.hens > 0 && Math.random() < .35;
+    wolves.push({x, y, sx: x, sy: y, hp, max: hp, st: coop ? 'coop' : 'hunt', t: 0, cd: rnd(.5, 1.5), hit: 0, dir: 1, moving: true, age: 0, hen: false});
+  }
+}
+function hurtPlayer(w) {
+  if (P.inv > 0 || S.dead) return;
+  S.hp--; S.regT = 0; P.inv = 1.8; P.hurt = .45;
+  const a = Math.atan2(P.y - w.y, P.x - w.x); P.kb = {x: Math.cos(a) * 90, y: Math.sin(a) * 90};
+  float(tr('ouch'), P.x, P.y - 80, '#ffb3b3'); snd('hurt', 220, .25, 'square', .07, .5); updHud();
+  if (S.hp <= 0) die();
+}
+function updWolf(w, dt) {
+  w.age += dt; w.hit = Math.max(0, w.hit - dt); w.cd -= dt;
+  if (w.st === 'dead') { w.t += dt; if (w.t > .6) w.gone = true; return }
+  if (w.age > 70 && w.st !== 'flee') w.st = 'flee';
+  if (w.st === 'flee') { moveTo(w, w.sx, w.sy, 190, dt); if (dist(w.x, w.y, w.sx, w.sy) < 8) { w.gone = true; if (w.hen) float(tr('henLost'), w.x, w.y - 50, '#ffb3b3') } return }
+  if (w.st === 'back') { w.t -= dt; const a = Math.atan2(w.y - P.y, w.x - P.x); w.x += Math.cos(a) * 120 * dt; w.y += Math.sin(a) * 120 * dt; collide(w, 14); if (w.t <= 0) w.st = 'hunt'; return }
+  if (w.st === 'coop') {
+    if (!done('gallinero') || S.hens <= 0) { w.st = 'hunt'; return }
+    const tx = clamp(w.x, COOP.x - 18, COOP.x + COOP.w + 18), ty = clamp(w.y, COOP.y - 18, COOP.y + COOP.h + 18);
+    const inX = w.x > COOP.x - 18 && w.x < COOP.x + COOP.w + 18 && w.y > COOP.y - 18 && w.y < COOP.y + COOP.h + 18;
+    if (!inX && dist(w.x, w.y, tx, ty) > 6) { moveTo(w, tx, ty, 140, dt); collide(w, 14) }
+    else { w.moving = false; w.t += dt; if (w.t > 2.5) { S.hens--; hens.pop(); w.hen = true; w.st = 'flee'; snd('hen', 900, .2, 'square', .04, .5) } }
+    if (dist(w.x, w.y, P.x, P.y) < 120) w.st = 'hunt';
+    return;
+  }
+  // crouch before biting: a hit during the crouch stops the bite
+  if (w.st === 'lunge') { w.moving = false; w.t -= dt; if (w.t <= 0) { const a = Math.atan2(P.y - w.y, P.x - w.x); w.x += Math.cos(a) * 22; w.y += Math.sin(a) * 22; if (dist(w.x, w.y, P.x, P.y) < 42) hurtPlayer(w); w.cd = 1.4; w.st = 'back'; w.t = .7 } return }
+  // hunt the farmer
+  moveTo(w, P.x, P.y, 150, dt); collide(w, 14);
+  if (dist(w.x, w.y, P.x, P.y) < 44 && w.cd <= 0) { w.st = 'lunge'; w.t = .45 }
+}
+function updChallenge(dt) {
+  S.ct += dt; const T = S.ct, E = S.ev;
+  // wolves: first pack at 3:00, then bigger packs every 2-3 minutes
+  if (!E.wW && T > E.wolfT - 8) { E.wW = 1; showAlert(done('horca') ? tr('aWolves') : tr('aWolvesNo'), 'red'); howl() }
+  if (T >= E.wolfT) { spawnWolves(Math.min(5, 2 + Math.floor(E.wave / 3)), E.wave >= 8 ? 3 : 2); E.wave++; E.wolfT = T + rnd(130, 170) - Math.min(30, E.wave * 3); E.wW = 0 }
+  // weather: first drought at 5:00, first rain at 8:00, then alternating
+  if (!E.cur) {
+    if (T > E.wthT - 30 && Math.abs(E.wthT - E.wolfT) < 25) E.wthT = E.wolfT + 30;
+    if (!E.tW && T > E.wthT - 8) { E.tW = 1; showAlert(E.wthK === 'sun' ? tr('aSun') : tr('aRain'), E.wthK === 'sun' ? 'sun' : 'blue') }
+    if (T >= E.wthT) { const n = E.storms; E.cur = {k: E.wthK, end: T + (E.wthK === 'sun' ? Math.min(70, 40 + n * 5) : Math.min(55, 35 + n * 4))} }
+  } else if (T >= E.cur.end) {
+    if (E.cur.k === 'sun') tiles.forEach(t => t.wet = false);
+    const k = E.cur.k; E.cur = null; E.storms++; E.tW = 0;
+    E.wthK = k === 'sun' ? 'rain' : 'sun'; E.wthT = T + (E.storms === 1 ? 140 : rnd(110, 160));
+  }
+  S.flood = raining() ? Math.min(1, S.flood + dt / 12) : Math.max(0, S.flood - dt / 6);
+  for (const t of tiles) if (t.splash) t.splash = Math.max(0, t.splash - dt);
+  // refill the watering can at the well
+  if (done('pozo') && S.water < WATER_MAX && cd.w <= 0 && dist(P.x, P.y, WELL.x, WELL.y) < 52) { S.water = WATER_MAX; cd.w = .6; float(tr('refill'), WELL.x, WELL.y - 60, '#bfe3ff'); snd('w', 600, .2, 'sine', .05, 1.6) }
+  // pitchfork: automatic swing at the closest wolf in reach
+  if (done('horca') && cd.atk <= 0) {
+    let best = null, bd = 70;
+    for (const w of wolves) if (w.st !== 'dead' && (w.st !== 'flee' || w.hen)) { const d = dist(P.x, P.y, w.x, w.y); if (d < bd) { bd = d; best = w } }
+    if (best) {
+      cd.atk = .36; P.swing = .25; P.dir = best.x > P.x ? 1 : -1; best.hp--; best.hit = .18;
+      const a = Math.atan2(best.y - P.y, best.x - P.x); best.x += Math.cos(a) * 34; best.y += Math.sin(a) * 34; collide(best, 14);
+      snd('hit', 160, .1, 'square', .07, .6);
+      if (best.hp <= 0) {
+        best.st = 'dead'; best.t = 0; S.kills++; S.money += 5; updHud(); fly('moneda', best.x, best.y - 20, () => ({x: P.x, y: P.y - 30}), .35);
+        if (best.hen) { best.hen = false; S.hens++; hens.push(...makeHens(1)); float(tr('henBack'), best.x, best.y - 50, '#ffe58a') }
+      } else if (best.st === 'coop') best.st = 'hunt';
+      else if (best.st === 'lunge') { best.st = 'back'; best.t = .5; best.cd = .8 }
+    }
+  }
+  for (const w of wolves) updWolf(w, dt);
+  wolves = wolves.filter(w => !w.gone);
+  // hens come back slowly; hearts heal when it is calm
+  if (done('gallinero') && S.hens < 3 && (S.henT += dt) > 45) { S.henT = 0; S.hens++; hens.push(...makeHens(1)) }
+  if (S.hp < HP_MAX && !wolvesOn() && (S.regT += dt) > 30) { S.regT = 0; S.hp++; float('+1', P.x, P.y - 80, '#ffb3b3'); updHud() }
+}
+function die() {
+  S.dead = true; playing = false; joy = null; for (const k in keys) keys[k] = false;
+  try { localStorage.removeItem(KEY()) } catch (e) {}
+  const ul = document.getElementById('dstats'); ul.textContent = '';
+  rowsTo(ul, [[tr('stSurv'), fmtT(S.ct)], [tr('stEarned'), S.earned || 0], [tr('stWolves'), S.kills], [tr('stStorms'), S.ev.storms]]);
+  setTimeout(() => { document.body.classList.add('inmenu'); document.getElementById('dead').hidden = false }, 900);
+}
+function rowsTo(ul, rows) { for (const [a, b] of rows) { const li = document.createElement('li'), s1 = document.createElement('span'), s2 = document.createElement('b'); s1.textContent = a; s2.textContent = b; li.append(s1, s2); ul.append(li) } }
+
 // ---------- goal / hud ----------
 let goalT = null;
 const goalEl = document.getElementById('goal'), mEl = document.getElementById('m');
-function updHud() { mEl.textContent = S.money }
+const hpEl = document.getElementById('hp');
+function updHud() { mEl.textContent = S.money; hpEl.hidden = !CH(); if (CH()) [...hpEl.children].forEach((h, i) => h.classList.toggle('off', i >= S.hp)) }
 function updGoal() {
-  const nextPad = PADS.find(p => !done(p.id)), cap = capacity();
+  const nextPad = pads().find(p => !done(p.id)), cap = capacity();
   const rem = nextPad ? nextPad.price - (S.paid[nextPad.id] || 0) : 0;
   let g;
-  if (!done('ayudante')) {
+  const ev = CH() && S.ev.cur, left = ev ? Math.max(0, Math.ceil(ev.end - S.ct)) : 0;
+  const near = w => ({x: w.x, y: w.y});
+  if (CH() && wolvesOn()) { const w = wolves.filter(w => w.st !== 'dead' && w.st !== 'flee').sort((a, b) => dist(P.x, P.y, a.x, a.y) - dist(P.x, P.y, b.x, b.y))[0]; const hp = pads().find(p => p.id === 'horca'); g = done('horca') ? {t: tr('gWolves'), ...near(w)} : {t: tr('gWolvesNo'), x: hp.x, y: hp.y} }
+  else if (drought() && done('pozo') && S.water <= 0 && tiles.some(t => fieldOn(t.f) && t.g < 1 && !t.wet)) g = {t: tr('gWater'), ...WELL};
+  else if (drought()) { const t = done('pozo') && tiles.filter(t => fieldOn(t.f) && t.g < 1 && !t.wet).sort((a, b) => dist(P.x, P.y, a.x, a.y) - dist(P.x, P.y, b.x, b.y))[0]; g = done('pozo') ? {t: tr('gSun')(left), ...(t ? {x: t.x, y: t.y} : {})} : {t: tr('gSunNo')(left)} }
+  else if (raining()) { const r = nearestRipe(P.x, P.y, ['trigo', 'zanahoria']); g = {t: tr('gRain')(left), ...(r && S.stack.length < cap ? {x: r.x, y: r.y} : S.stack.length ? DZ : {})} }
+  else if (!done('ayudante')) {
     const r = nearestRipe(P.x, P.y, products().filter(p => p !== 'huevo'));
     if (S.coins > 0 && !S.stack.length) g = {t: tr('gCoins'), ...CS};
     else if (S.stack.length >= cap) g = {t: tr('gFull'), ...DZ};
@@ -701,6 +858,17 @@ function drawItem(t, x, y, s = 1) {
     ctx.fillStyle = '#2b2b2b'; ell(-4, -5, 4, 3.5);
     ctx.fillStyle = '#f2a7b0'; ell(0, 6, 8, 5); ctx.fillStyle = '#c4707c'; circ(-3, 6, 1.3); circ(3, 6, 1.3);
     ctx.fillStyle = '#2b1d12'; circ(-4, -1, 1.6); circ(4, -1, 1.6);
+  } else if (t === 'horca') {
+    ctx.save(); ctx.rotate(.5);
+    ctx.fillStyle = '#9a6a3c'; rr(-1.8, -4, 3.6, 18, 1.5);
+    ctx.strokeStyle = '#8f99a6'; ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.beginPath();
+    ctx.moveTo(-6, -5); ctx.lineTo(6, -5); for (const x of [-6, 0, 6]) { ctx.moveTo(x, -5); ctx.lineTo(x, -15) } ctx.stroke(); ctx.lineCap = 'butt';
+    ctx.restore();
+  } else if (t === 'regadera') {
+    ctx.fillStyle = '#3f9a5b'; rr(-8, -6, 14, 14, 3); ctx.fillStyle = '#56b873'; rr(-8, -6, 14, 4, 2);
+    ctx.strokeStyle = '#3f9a5b'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(5, 2); ctx.lineTo(13, -6); ctx.stroke();
+    ctx.beginPath(); ctx.arc(-8, 0, 5, Math.PI * .5, Math.PI * 1.5); ctx.stroke();
+    ctx.fillStyle = '#5bb4f0'; circ(14, -2, 1.6); circ(16, 2, 1.3);
   } else if (t === 'botas') {
     ctx.fillStyle = '#8a4b2a'; rr(-7, -11, 9, 18, 3); rr(-7, 3, 17, 7, 3.5); ctx.fillStyle = '#e0662e'; rr(-7, -11, 9, 4, 2);
     ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(6, -6); ctx.lineTo(13, -6); ctx.moveTo(8, -1); ctx.lineTo(15, -1); ctx.stroke();
@@ -805,6 +973,36 @@ function drawDairy() {
     ctx.fillStyle = 'rgba(59,42,26,.8)'; rr(x - 32, y - 132, 64, 10, 5);
     ctx.fillStyle = '#ffd65c'; rr(x - 30, y - 130, 60 * Math.min(1, dairyT / CHEESE_T), 6, 3);
   }
+}
+function drawWolf(w) {
+  const x = w.x, y = w.y, d = w.dir, st = w.moving ? Math.sin(time * 16 + x) * 3 : 0;
+  if (w.st === 'dead') { const k = w.t / .6; ctx.globalAlpha = 1 - k; ctx.fillStyle = '#e8e4dc'; for (let i = 0; i < 6; i++) circ(x + Math.cos(i) * 18 * k, y - 14 - Math.sin(i * 2) * 10 * k, 9 - 4 * k); ctx.globalAlpha = 1; return }
+  ctx.fillStyle = 'rgba(0,0,0,.18)'; ell(x, y, 20, 5.5);
+  const body = w.hit > 0 ? '#fff' : '#7d7f88', dark = w.hit > 0 ? '#fff' : '#5c5e66';
+  if (w.st === 'lunge') { ctx.save(); ctx.translate(x, y); ctx.scale(1.08, .88); ctx.translate(-x, -y + Math.sin(time * 60) * 1.2) }
+  ctx.fillStyle = dark; rr(x - 13, y - 10 + st, 4.5, 10, 2); rr(x - 5, y - 10 - st, 4.5, 10, 2); rr(x + 4, y - 10 + st, 4.5, 10, 2); rr(x + 11, y - 10 - st, 4.5, 10, 2);
+  ctx.fillStyle = dark; ctx.beginPath(); ctx.moveTo(x - d * 14, y - 19); ctx.quadraticCurveTo(x - d * 30, y - 24 + st, x - d * 28, y - 10); ctx.lineTo(x - d * 14, y - 14); ctx.fill();
+  ctx.fillStyle = body; ell(x, y - 17, 17, 9);
+  ctx.fillStyle = w.hit > 0 ? '#fff' : '#d9d6cf'; ell(x + d * 4, y - 12, 9, 4);
+  const hx = x + d * 17, hy = y - 25;
+  ctx.fillStyle = body; tri(hx - 7, hy - 4, hx - 2, hy - 7, hx - 6, hy - 16); tri(hx + 5, hy - 4, hx + 1, hy - 7, hx + 5, hy - 16);
+  circ(hx, hy, 8.5); ell(hx + d * 8, hy + 3, 7, 4.2);
+  ctx.fillStyle = '#2b2b2b'; circ(hx + d * 14, hy + 2, 2);
+  ctx.fillStyle = '#ffd23f'; circ(hx + d * 2.5, hy - 2, 2.2); ctx.fillStyle = '#111'; circ(hx + d * 3, hy - 2, 1);
+  if (w.hen) { ctx.fillStyle = '#fffdf6'; ell(hx + d * 12, hy + 8, 7, 5); ctx.fillStyle = '#e04848'; circ(hx + d * 14, hy + 3, 2) }
+  if (w.st === 'lunge') { ctx.restore(); label('!', x + d * 16, y - 50, 14, '#d9534f') }
+  if (w.hp > 0 && w.hp < w.max) { ctx.fillStyle = 'rgba(59,42,26,.8)'; rr(x - 14, y - 44, 28, 6, 3); ctx.fillStyle = '#e5484d'; rr(x - 13, y - 43, 26 * w.hp / w.max, 4, 2) }
+}
+function drawWell() {
+  const x = WELL.x, y = WELL.y;
+  ctx.fillStyle = 'rgba(0,0,0,.16)'; ell(x, y + 10, 30, 8);
+  ctx.fillStyle = '#9aa1a9'; ell(x, y + 2, 24, 13); ctx.fillStyle = '#b8bec5'; ell(x, y - 2, 24, 12);
+  ctx.fillStyle = '#3f7fc4'; ell(x, y - 3, 17, 8); ctx.fillStyle = 'rgba(255,255,255,.4)'; ell(x - 5, y - 5, 6, 2);
+  ctx.fillStyle = '#7a4b2a'; rr(x - 24, y - 40, 5, 38, 2); rr(x + 19, y - 40, 5, 38, 2);
+  ctx.fillStyle = '#c0563b'; tri(x - 32, y - 36, x + 32, y - 36, x, y - 56);
+  ctx.strokeStyle = '#6b4226'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x, y - 36); ctx.lineTo(x, y - 18); ctx.stroke();
+  ctx.fillStyle = '#8a5a2b'; rr(x - 5, y - 20, 10, 8, 2);
+  label(tr('well'), x, y - 66, 11, '#5b8fd6');
 }
 function drawTree(x, y, s) {
   ctx.fillStyle = 'rgba(0,0,0,.16)'; ell(x, y, 26 * s, 8 * s);
@@ -954,6 +1152,11 @@ function drawCrops() {
   for (const t of tiles) {
     if (!fieldOn(t.f)) continue;
     const g = t.g, sw = Math.sin(time * 2 + t.x * .1) * 2;
+    if (drought() && g < 1) {
+      if (t.wet) { ctx.fillStyle = 'rgba(70,40,25,.45)'; rr(t.x - 21, t.y - 15, 42, 32, 8); ctx.fillStyle = '#5bb4f0'; ell(t.x + 14, t.y - 8, 2.5, 3.5) }
+      else { ctx.fillStyle = 'rgba(236,206,140,.75)'; rr(t.x - 21, t.y - 15, 42, 32, 8); ctx.strokeStyle = '#b08850'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(t.x - 12, t.y - 6); ctx.lineTo(t.x - 3, t.y); ctx.lineTo(t.x - 8, t.y + 8); ctx.moveTo(t.x - 3, t.y); ctx.lineTo(t.x + 9, t.y - 3); ctx.stroke() }
+    }
+    if (t.splash) { ctx.strokeStyle = 'rgba(140,200,255,' + (t.splash / .4) + ')'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(t.x, t.y, 24 - t.splash * 30, 0, 7); ctx.stroke() }
     if (t.f.type === 'trigo') {
       if (g < 1) { ctx.strokeStyle = '#5daa3c'; ctx.lineWidth = 2.5; const h = 4 + g * 12; for (const o of [-6, 0, 6]) { ctx.beginPath(); ctx.moveTo(t.x + o, t.y + 6); ctx.lineTo(t.x + o * 1.2, t.y + 6 - h); ctx.stroke() } }
       else {
@@ -967,6 +1170,13 @@ function drawCrops() {
       ctx.fillStyle = '#48a548'; ell(t.x - 5 * s + sw * .5, t.y - 6 * s, 3 * s, 8 * s); ell(t.x + 5 * s + sw * .5, t.y - 6 * s, 3 * s, 8 * s); ell(t.x + sw * .5, t.y - 9 * s, 3.2 * s, 10 * s);
       if (g >= 1) { ctx.fillStyle = '#f07f2a'; ell(t.x, t.y + 3, 7, 4.5) }
     }
+    if (t.rot > 0 && g >= 1) { ctx.fillStyle = 'rgba(110,80,40,' + Math.min(.6, t.rot / 8 * .7) + ')'; circ(t.x, t.y - 4, 14) }
+  }
+  // flood water over the fields
+  if (CH() && S.flood > 0) for (const f of FIELDS) if (fieldOn(f)) {
+    ctx.fillStyle = 'rgba(60,150,235,' + (S.flood * .55) + ')'; rr(f.cx - 82, f.cy - 82, 164, 160, 14);
+    ctx.strokeStyle = 'rgba(255,255,255,' + (S.flood * .5) + ')'; ctx.lineWidth = 2;
+    for (let i = 0; i < 4; i++) { const k = (time * .5 + i / 4) % 1; ctx.beginPath(); ctx.ellipse(f.cx - 40 + (i % 2) * 80, f.cy - 40 + (i >> 1) * 80, 8 + k * 22, 3 + k * 8, 0, 0, 7); ctx.stroke() }
   }
 }
 function drawStall() {
@@ -1043,12 +1253,18 @@ function render() {
   if (done('feria')) SPECIES.forEach((sp, i) => { const x = 905 + i * 44, y = 312 - (i % 2) * 14; L.push([y, () => drawChar(x, y, {k: sp.k, shirt: sp.shirt}, true, i % 2 ? -1 : 1)]) });
   for (const r of riders) if (r.st !== 'riding') L.push([r.y, () => drawChar(r.x, r.y, {k: r.sp.k, shirt: r.sp.shirt}, r.moving, r.dir)]);
   if (done('queseria')) L.push([970, drawDairy]);
+  if (done('pozo')) L.push([WELL.y + 8, drawWell]);
+  for (const w of wolves) L.push([w.y, () => drawWolf(w)]);
   if (done('gallinero')) { L.push([770, drawCoopHouse]); for (const h of hens) L.push([h.y, () => drawHen(h)]) }
   for (const c of cust) L.push([c.y, () => { drawChar(c.x, c.y, {k: c.sp.k, shirt: c.sp.shirt}, c.moving, c.dir); if (c.st === 'in') drawBubble(c) }]);
   for (const h of helpers) L.push([h.y, () => { drawChar(h.x, h.y, {k: 'humano', shirt: '#f5f0e0', overall: h.cap, hat: 'gorra', cap: h.cap}, h.moving, h.dir); drawStack(h.x, h.y, h.carry, h.carry.length) }]);
   if (done('cajero')) L.push([CASHIER.y, () => drawChar(CASHIER.x, CASHIER.y, {k: 'humano', shirt: '#fff', overall: '#3b2a1a', hat: 'gorra', cap: CAPS.cajero}, false, -1)]);
   L.push([P.y, () => {
+    if (P.inv > 0 && Math.floor(time * 16) % 2) ctx.globalAlpha = .45;
+    if (done('horca') && CH()) { ctx.save(); ctx.translate(P.x - P.dir * 14, P.y - 26); ctx.scale(-P.dir, 1); ctx.rotate(P.swing > 0 ? -1.6 * Math.sin(P.swing / .25 * Math.PI) : -.25); drawItem('horca', 0, -6, 1.5); ctx.restore() }
     drawChar(P.x, P.y, {k: 'humano', shirt: '#d9534f', overall: '#3b6fb6', hat: 'paja'}, P.moving, P.dir);
+    ctx.globalAlpha = 1;
+    if (drought() && done('pozo')) { drawItem('regadera', P.x + P.dir * 20, P.y - 12, 1); ctx.fillStyle = 'rgba(59,42,26,.8)'; rr(P.x - 20, P.y + 8, 40, 7, 3.5); ctx.fillStyle = '#5bb4f0'; rr(P.x - 19, P.y + 9, 38 * S.water / WATER_MAX, 5, 2.5) }
     drawStack(P.x, P.y, S.stack, Math.max(0, S.stack.length - P.pend), S.stack.length >= capacity());
   }]);
   L.sort((a, b) => a[0] - b[0]).forEach(e => e[1]());
@@ -1061,6 +1277,16 @@ function render() {
   for (const f of floats) { ctx.globalAlpha = Math.min(1, 2.6 - f.t * 2); label(f.txt, f.x, f.y, 14, 'rgba(59,42,26,.85)', f.col); ctx.globalAlpha = 1 }
   for (const p of confetti) { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.fillStyle = p.c; ctx.fillRect(-4, -2.5, 8, 5); ctx.restore() }
 
+  // weather and damage overlays (screen space)
+  if (CH()) {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (drought()) { ctx.fillStyle = 'rgba(255,190,60,.13)'; ctx.fillRect(0, 0, cw, ch) }
+    if (raining() || S.flood > 0) {
+      ctx.fillStyle = 'rgba(40,70,120,' + (raining() ? .18 : S.flood * .15) + ')'; ctx.fillRect(0, 0, cw, ch);
+      if (raining()) { ctx.strokeStyle = 'rgba(200,225,255,.55)'; ctx.lineWidth = 1.5; ctx.beginPath(); for (let i = 0; i < 90; i++) { const x = ((i * 137.5 + time * 60) % (cw + 60)) - 30, y = ((i * 89.3 + time * 520) % (ch + 40)) - 20; ctx.moveTo(x, y); ctx.lineTo(x - 5, y + 16) } ctx.stroke() }
+    }
+    if (P.hurt > 0) { ctx.fillStyle = 'rgba(220,40,40,' + P.hurt * .6 + ')'; ctx.fillRect(0, 0, cw, ch) }
+  }
   // goal arrow
   if (goalT && goalT.x != null) {
     const sx = (goalT.x - cam.x) * scale, sy = (goalT.y - cam.y) * scale, m = 50;
@@ -1095,21 +1321,30 @@ function loop(t) {
 }
 
 // ---------- ui ----------
-document.getElementById('play').addEventListener('click', () => { initAudio(); mode = 'normal'; playing = true; document.body.classList.remove('inmenu'); document.getElementById('intro').hidden = true; snd('st', 660, .15, 'triangle', .08, 1.5) });
+function enter(m) {
+  initAudio();
+  if (m !== mode) { if (S) saveLS(); mode = m; start({}); cam.ok = false }
+  playing = true; document.body.classList.remove('inmenu'); document.getElementById('intro').hidden = true; snd('st', 660, .15, 'triangle', .08, 1.5);
+}
+document.getElementById('play').addEventListener('click', () => enter('normal'));
+document.getElementById('chal').addEventListener('click', () => enter('chal'));
 document.getElementById('home').addEventListener('click', () => { playing = false; joy = null; for (const k in keys) keys[k] = false; saveLS(); document.body.classList.add('inmenu'); document.getElementById('intro').hidden = false });
 document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => { lang = b.dataset.lang; try { localStorage.setItem('villabrote_lang', lang) } catch (e) {} applyLang(); if (S) updGoal() }));
 const sb = document.getElementById('snd');
 sb.addEventListener('click', () => { initAudio(); muted = !muted; sb.style.opacity = muted ? .45 : 1; sb.setAttribute('aria-pressed', String(muted)) });
 document.getElementById('rst').addEventListener('click', () => { document.getElementById('ask').hidden = false });
 document.getElementById('no').addEventListener('click', () => { document.getElementById('ask').hidden = true });
-function resetFarm() { try { localStorage.removeItem('villabrote_v1') } catch (e) {} start({S: fresh()}); cam.ok = false }
+function resetFarm() { try { localStorage.removeItem(KEY()) } catch (e) {} start({S: fresh()}); cam.ok = false; alertEl.hidden = true }
+document.getElementById('retry').addEventListener('click', () => { resetFarm(); document.getElementById('dead').hidden = true; document.body.classList.remove('inmenu'); playing = true });
+document.getElementById('toMenu').addEventListener('click', () => { resetFarm(); document.getElementById('dead').hidden = true; document.getElementById('intro').hidden = false });
 document.getElementById('yes').addEventListener('click', () => { resetFarm(); document.getElementById('ask').hidden = true });
 const fmtT = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
 function showEnd() {
   const ul = document.getElementById('stats'); ul.textContent = '';
   const rows = [[tr('stTime'), fmtT(S.endT || S.playT || 0)], [tr('stEarned'), S.earned || 0], [tr('stServed'), S.served || 0], [tr('stRides'), S.rides || 0],
+    ...(CH() ? [[tr('stWolves'), S.kills], [tr('stStorms'), S.ev.storms], [tr('stBest'), (() => { try { return fmtT(+localStorage.getItem('villabrote_best') || S.endT) } catch (e) { return '-' } })()]] : []),
     ...Object.keys(PRICE).filter(k => (S.sold || {})[k]).map(k => [tr('prod')[k], tr('sold')(S.sold[k])])];
-  for (const [a, b] of rows) { const li = document.createElement('li'), s1 = document.createElement('span'), s2 = document.createElement('b'); s1.textContent = a; s2.textContent = b; li.append(s1, s2); ul.append(li) }
+  rowsTo(ul, rows);
   playing = false; joy = null; for (const k in keys) keys[k] = false;
   document.body.classList.add('inmenu'); document.getElementById('end').hidden = false; saveLS();
 }
