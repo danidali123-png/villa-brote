@@ -34,6 +34,8 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .btns{margin-left:auto}
 @media(max-width:500px){#goal{font-size:14px;padding:5px 10px}.pill{font-size:19px}}
 .btns{display:flex;gap:8px;pointer-events:auto}
+.btns button[hidden]{display:none}
+.btns button svg{display:block;margin:auto}
 .btns button{width:44px;height:44px;border-radius:50%;border:3px solid #3b2a1a;background:#fffaf0;font:700 20px Fredoka,system-ui;color:#3b2a1a;box-shadow:0 3px 0 #3b2a1a;cursor:pointer}
 .btns button:focus-visible,.card button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .over{position:fixed;inset:0;display:grid;place-items:center;background:rgba(40,70,30,.55);padding:20px}
@@ -98,7 +100,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 <div id="hud">
   <div class="pill"><span class="coin"></span><b id="m">0</b></div>
   <div class="pill hearts" id="hp" hidden><svg viewBox="0 0 24 24"><path d="M12 21s-8.5-5.2-8.5-11.2A4.8 4.8 0 0 1 12 6.6a4.8 4.8 0 0 1 8.5 3.2C20.5 15.8 12 21 12 21z" fill="#e5484d" stroke="#3b2a1a" stroke-width="2"/></svg><svg viewBox="0 0 24 24"><path d="M12 21s-8.5-5.2-8.5-11.2A4.8 4.8 0 0 1 12 6.6a4.8 4.8 0 0 1 8.5 3.2C20.5 15.8 12 21 12 21z" fill="#e5484d" stroke="#3b2a1a" stroke-width="2"/></svg><svg viewBox="0 0 24 24"><path d="M12 21s-8.5-5.2-8.5-11.2A4.8 4.8 0 0 1 12 6.6a4.8 4.8 0 0 1 8.5 3.2C20.5 15.8 12 21 12 21z" fill="#e5484d" stroke="#3b2a1a" stroke-width="2"/></svg></div>
-  <div class="btns"><button id="home" aria-label="Menu">≡</button><button id="snd" aria-label="Sound">♪</button><button id="rst" aria-label="Restart">↺</button></div>
+  <div class="btns"><button id="dump" aria-label="Vaciar mochila" title="Vaciar mochila" hidden><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M7 9a5 5 0 0 1 10 0v10a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2z" fill="#d98a4a" stroke="#3b2a1a" stroke-width="2"/><path d="M9.5 8a2.5 2.5 0 0 1 5 0" fill="none" stroke="#3b2a1a" stroke-width="2"/><path d="M9.5 13.5l5 5m0-5l-5 5" stroke="#d9534f" stroke-width="2.6" stroke-linecap="round"/></svg></button><button id="home" aria-label="Menu">≡</button><button id="snd" aria-label="Sound">♪</button><button id="rst" aria-label="Restart">↺</button></div>
   <div id="info"><div id="clock" aria-label="Tiempo"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="9" fill="#fff" stroke="#3b2a1a" stroke-width="2.5"/><path d="M12 8v5l3 2M10 2h4" stroke="#3b2a1a" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg><b id="clockT">0:00</b><span id="seasonT" hidden></span></div><div id="goal"></div></div>
 </div>
 <div class="over" id="intro">
@@ -292,6 +294,8 @@ const TXT = {
     aBugs: '¡Plaga de bichos en los cultivos!', gBugs: '¡Plaga! Pasa por encima de las plantas con bichos', bugsOff: '¡Fuera bichos!',
     aFrost: 'Se acerca una helada: tapa los cultivos que crecen', gFrost: s => 'Helada: pasa por encima para tapar las plantas (' + s + ')', frozen: '¡Helado!',
     aHail: 'Se acerca granizo: esquiva las sombras', gHail: s => 'Granizo: esquiva las sombras que caen (' + s + ')', deadHail: 'El granizo te ha dejado fuera de combate. ¡Inténtalo otra vez!', ironUp: '¡Horca de hierro: doble daño!',
+    gDump: 'Lo que llevas ya no cabe en el puesto: vacía la mochila con el botón de arriba',
+    dumped: n => 'Mochila vaciada (−' + n + ')', dumpLbl: 'Vaciar mochila',
     records: 'Récords', recTitle: 'Récords del desafío', recEmpty: 'Todavía no hay partidas. ¡Juega el desafío para entrar en la tabla!', back: 'Volver', seeRec: 'Récords', score: 'Puntos', newRec: '¡Nuevo récord!', recPos: n => 'Puesto ' + n + ' de la tabla', recWin: t => 'Gran Feria ' + t, recDead: t => 'Caída ' + t, recClear: 'Borrar récords', recSure: '¿Borrar todos los récords?',
     scTime: 'Tiempo sobrevivido', scWolves: 'Lobos', scBoss: 'Jefes vencidos', scOrders: 'Encargos', scMoney: 'Dinero ganado', scWin: 'Gran Feria', scHearts: 'Corazones al final', scSpeed: 'Bonus de rapidez',
     stSurv: 'Tiempo sobrevivido', stWolves: 'Lobos derrotados', stWaves: 'Oleadas de lobos', stStorms: 'Sequías y lluvias superadas', stBest: 'Récord del desafío',
@@ -345,6 +349,8 @@ const TXT = {
     aBugs: 'Bugs are spreading through the crops!', gBugs: 'Pests! Walk over the plants with bugs', bugsOff: 'Bugs gone!',
     aFrost: 'Frost is coming: cover your growing crops', gFrost: s => 'Frost: walk over plants to cover them (' + s + ')', frozen: 'Frozen!',
     aHail: 'Hail is coming: dodge the shadows', gHail: s => 'Hail: dodge the falling shadows (' + s + ')', deadHail: 'The hail knocked you out. Try again!', ironUp: 'Iron pitchfork: double damage!',
+    gDump: 'What you carry no longer fits at the stand: empty your backpack with the button at the top',
+    dumped: n => 'Backpack emptied (−' + n + ')', dumpLbl: 'Empty backpack',
     records: 'Records', recTitle: 'Challenge records', recEmpty: 'No games yet. Play the challenge to get on the board!', back: 'Back', seeRec: 'Records', score: 'Points', newRec: 'New record!', recPos: n => 'Rank ' + n + ' on the board', recWin: t => 'Great Fair ' + t, recDead: t => 'Fell at ' + t, recClear: 'Clear records', recSure: 'Clear all records?',
     scTime: 'Time survived', scWolves: 'Wolves', scBoss: 'Bosses beaten', scOrders: 'Requests', scMoney: 'Money earned', scWin: 'Great Fair', scHearts: 'Hearts left', scSpeed: 'Speed bonus',
     stSurv: 'Time survived', stWolves: 'Wolves defeated', stWaves: 'Wolf packs', stStorms: 'Droughts and rains survived', stBest: 'Challenge record',
@@ -356,6 +362,7 @@ const padName = p => p.k ? tr('up_' + p.k) + ' · ' + (p.max ? 'MAX' : tr('lvl')
 function applyLang() {
   document.documentElement.lang = lang;
   document.title = tr('title');
+  { const d = document.getElementById('dump'); d.setAttribute('aria-label', tr('dumpLbl')); d.title = tr('dumpLbl') }
   document.querySelectorAll('[data-t]').forEach(e => e.textContent = tr(e.dataset.t));
   document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
   [['home', 'menu'], ['snd', 'sound'], ['rst', 'restart']].forEach(([id, k]) => document.getElementById(id).setAttribute('aria-label', tr(k)));
@@ -779,19 +786,24 @@ function updHelper(h, dt) {
         return;
       }
     }
-    const t = nearestRipe(h.x, h.y, [k]);
+    // go for the crop that is running out at the stand (counting what the helpers already carry)
+    const have = c => S.shelf[c] + helpers.reduce((a, o) => a + (o.carry ? o.carry.filter(i => i === c).length : 0), 0);
+    const crops = ['trigo', ...(done('zanahoria') ? ['zanahoria'] : [])].filter(c => S.shelf[c] < shelfMax() && nearestRipe(h.x, h.y, [c]));
+    const want = crops.sort((a, b) => have(a) - have(b) || (a === k ? -1 : b === k ? 1 : 0))[0];
+    const t = want && nearestRipe(h.x, h.y, [want]);
     if (!t) { if (h.carry.length) h.st = 'deliver'; else moveTo(h, h.home.x, h.home.y, 90, dt); return }
     moveTo(h, t.x, t.y + 4, 140, dt);
     if (dist(h.x, h.y, t.x, t.y + 4) < 14 && h.cd <= 0) {
-      t.g = 0; t.wet = false; t.rot = 0; h.carry.push(k); h.cd = .2;
-      fly(k, t.x, t.y - 10, hTop(h), .25);
+      const c = t.f.type; t.g = 0; t.wet = false; t.rot = 0; h.carry.push(c); h.cd = .2;
+      fly(c, t.x, t.y - 10, hTop(h), .25);
     }
   } else {
     const tx = DZ.x + h.dx, ty = DZ.y + 10;
     moveTo(h, tx, ty, 140, dt);
     if (dist(h.x, h.y, tx, ty) < 20 && h.cd <= 0) {
       if (!h.carry.length) { h.st = ''; return }
-      if (S.shelf[k] < shelfMax()) { h.carry.pop(); S.shelf[k]++; h.cd = .15; fly(k, h.x, h.y - 50 - h.carry.length * 8, () => crate(k), .3) }
+      const i = h.carry.findLastIndex(c => S.shelf[c] < shelfMax());
+      if (i >= 0) { const c = h.carry.splice(i, 1)[0]; S.shelf[c]++; h.cd = .15; fly(c, h.x, h.y - 50 - h.carry.length * 8, () => crate(c), .3) }
     }
   }
 }
@@ -1413,6 +1425,7 @@ function updClock(force) {
   const t = Math.floor(CH() ? S.ct || 0 : (done('feria') ? S.endT : S.playT) || 0), v = (t >= 3600 ? Math.floor(t / 3600) + ':' + String(Math.floor(t / 60) % 60).padStart(2, '0') : Math.floor(t / 60)) + ':' + String(t % 60).padStart(2, '0'); if (clockEl.textContent !== v) clockEl.textContent = v }
 function updHud() { mEl.textContent = S.money; hpEl.hidden = !CH(); if (CH()) [...hpEl.children].forEach((h, i) => h.classList.toggle('off', i >= S.hp)) }
 function updGoal() {
+  const dEl = document.getElementById('dump'), noDump = !S.stack.length; if (dEl.hidden !== noDump) dEl.hidden = noDump;
   const nextPad = pads().find(p => !done(p.id)), cap = capacity();
   const rem = nextPad ? nextPad.price - (S.paid[nextPad.id] || 0) : 0;
   let g;
@@ -1444,6 +1457,7 @@ function updGoal() {
   else if (CH() && foggy()) g = {t: tr('gFog')(left)};
   else if (CH() && S.hp === 1) g = {t: tr('gEatNo')};
   else if (CH() && crows.some(c => c.st === 'eat')) { const c = crows.filter(c => c.st === 'eat').sort((a, b) => dist(P.x, P.y, a.x, a.y) - dist(P.x, P.y, b.x, b.y))[0]; g = {t: tr('gCrows'), x: c.x, y: c.y} }
+  else if (S.stack.length >= cap && S.stack.every(i => i === 'miel' ? false : S.shelf[i] >= shelfMax()) && !(done('hipica') && S.stack.includes('trigo') && S.hay < HAY_MAX) && !(S.stack.includes('leche') && done('queseria'))) g = {t: tr('gDump')};
   else if (!done('ayudante')) {
     const r = nearestRipe(P.x, P.y, products().filter(p => p !== 'huevo'));
     if (S.coins > 0 && !S.stack.length) g = {t: tr('gCoins'), ...CS};
@@ -2364,6 +2378,16 @@ function enter(m) {
 }
 document.getElementById('play').addEventListener('click', () => enter('normal'));
 document.getElementById('chal').addEventListener('click', () => enter('chal'));
+// empty the backpack: everything you carry is thrown away (pending pickups still arrive)
+function dumpStack() {
+  const n = S.stack.length - P.pend; if (n <= 0 || !playing) return;
+  const gone = S.stack.splice(0, n);
+  gone.forEach((it, i) => fly(it, P.x, P.y - 50 - i * 8, {x: P.x + rnd(-70, 70), y: P.y + rnd(10, 40)}, .35 + i * .01, .8));
+  float(tr('dumped')(n), P.x, P.y - 100, '#ffd0a0'); snd('dump', 240, .15, 'triangle', .06, .5); updHud(); saveLS();
+}
+document.getElementById('dump').addEventListener('click', e => { e.stopPropagation(); dumpStack() });
+document.getElementById('dump').addEventListener('pointerdown', e => e.stopPropagation());
+addEventListener('keydown', e => { if ((e.key === 'q' || e.key === 'Q') && playing) dumpStack() });
 document.getElementById('recBtn').addEventListener('click', () => openRecords('intro'));
 document.getElementById('deadRec').addEventListener('click', () => openRecords('dead'));
 document.getElementById('endRec').addEventListener('click', () => openRecords('end'));
