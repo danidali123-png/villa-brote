@@ -170,10 +170,12 @@ const CAPS = {ayudante: '#3aa35b', ayudante2: '#e0662e', lechero: '#5b8fd6', caj
 const CASHIER = {x: 845, y: 405};
 // challenge mode: pitchfork + wolves, drought (well + watering can), rain and floods
 const WELL = {x: 520, y: 650}, WATER_MAX = 12, HP_MAX = 3, COOP = {x: 690, y: 730, w: 220, h: 140};
+const CAT = {x: 530, y: 550}, LANTERNS = [[690, 290], [290, 470], [920, 500], [540, 870], [1080, 690], [300, 330]];
 const BUGHOUSE = {x: 520, y: 775}, SCARE = {x: 640, y: 640}, ROD = {x: 770, y: 225}, TAXSPOT = {x: 520, y: 275};
 const CH_PADS = [{id: 'horca', price: 2, x: 720, y: 500, icon: 'horca'}, PADS[0], {id: 'pozo', price: 40, x: WELL.x, y: WELL.y, icon: 'regadera'}, ...PADS.slice(1, 7),
   {id: 'espantapajaros', price: 300, x: SCARE.x, y: SCARE.y, icon: 'espantapajaros'}, PADS[7], {id: 'mariquitas', price: 400, x: BUGHOUSE.x, y: BUGHOUSE.y, icon: 'mariquita'},
-  {id: 'horcaHierro', price: 350, x: 1000, y: 470, icon: 'horcaHierro'}, PADS[8], PADS[9], {id: 'pararrayos', price: 600, x: ROD.x, y: ROD.y, icon: 'pararrayos'},
+  {id: 'gato', price: 350, x: CAT.x, y: CAT.y, icon: 'gato'}, {id: 'horcaHierro', price: 350, x: 1000, y: 470, icon: 'horcaHierro'}, {id: 'correas', price: 450, x: 110, y: 400, icon: 'correas'},
+  PADS[8], PADS[9], {id: 'pararrayos', price: 600, x: ROD.x, y: ROD.y, icon: 'pararrayos'}, {id: 'farolillos', price: 550, x: 1240, y: 960, icon: 'farolillo'},
   PADS[10], {id: 'invernadero', price: 900, x: 1010, y: 760, icon: 'invernadero'}, ...PADS.slice(11)];
 // buildings a lightning bolt can set on fire (r = how close you must be to put it out)
 const BUILD = {puesto: {x: 600, y: 335, r: 130}, gallinero: {x: 800, y: 745, r: 95}, vacas: {x: 400, y: 900, r: 95}, queseria: {x: 650, y: 925, r: 95}, hipica: {x: 1230, y: 440, r: 95}};
@@ -181,9 +183,9 @@ const BUILD = {puesto: {x: 600, y: 335, r: 130}, gallinero: {x: 800, y: 745, r: 
 const seasonAt = T => Math.min(3, Math.floor(T / 900));
 const season = () => CH() && S ? seasonAt(S.ct || 0) : 0;
 // weather odds per season; storms from 12:00, frost from 15:00, hail from 20:00, never the same twice in a row
-const SEASON_W = [{sun: 1, rain: 1, storm: 1}, {sun: 3, rain: 1, storm: 1, hail: 1}, {sun: 1, rain: 2, storm: 3, frost: 1, hail: 1}, {sun: .5, rain: .5, storm: 1, frost: 3, hail: 1.5}];
+const SEASON_W = [{sun: 1, rain: 1, storm: 1}, {sun: 3, rain: 1, storm: 1, hail: 1, wind: .5}, {sun: 1, rain: 2, storm: 3, frost: 1, hail: 1, wind: 2, fog: 2}, {sun: .5, rain: .5, storm: 1, frost: 3, hail: 1.5, wind: 1, fog: 1.5}];
 const nextWeather = (T, prev) => {
-  const w = SEASON_W[seasonAt(T)], p = Object.keys(w).filter(k => k !== prev && (k !== 'storm' || T > 720) && (k !== 'frost' || T > 900) && (k !== 'hail' || T > 1200));
+  const w = SEASON_W[seasonAt(T)], p = Object.keys(w).filter(k => k !== prev && (k !== 'storm' || T > 720) && (k !== 'frost' || T > 900) && (k !== 'hail' || T > 1200) && (k !== 'wind' || T > 720) && (k !== 'fog' || T > 1800));
   let r = Math.random() * p.reduce((a, k) => a + w[k], 0); for (const k of p) if ((r -= w[k]) <= 0) return k; return p[0];
 };
 // how strong each threat is per season: [crow gap, boar gap, pest gap, wolf gap, crop growth]
@@ -242,11 +244,13 @@ const TXT = {
     aCoon: '¡Un mapache está robando monedas!', gCoon: '¡Mapache ladrón! Atrápalo con la horca', coonBack: n => '¡Recuperas ' + n + '!',
     aTax: n => 'El recaudador del alcalde viene a cobrar ' + n, gTax: (n, s) => 'Recaudador: ten ' + n + ' monedas (' + s + ')', taxPaid: n => '-' + n + ' impuesto', taxNo: '¡No tenías para pagar!',
     deadWolf: 'Los lobos han podido contigo. ¡Inténtalo otra vez!', deadTax: 'Las deudas con el alcalde te han hundido. ¡Inténtalo otra vez!', stTax: 'Impuestos pagados',
-    pad_mariquitas: 'Mariquitas', pad_horcaHierro: 'Horca de hierro', pad_invernadero: 'Invernadero',
+    pad_mariquitas: 'Mariquitas', pad_horcaHierro: 'Horca de hierro', pad_invernadero: 'Invernadero', pad_gato: 'Gato de granja', pad_correas: 'Mochila con correas', pad_farolillos: 'Farolillos',
+    aWind: '¡Se levanta un vendaval! Sujeta bien la mochila', aFog: '¡Cae una niebla espesa! No se ve nada', gWind: '¡Se te vuela la cosecha! Recógela antes de que se pierda', gWindNo: s => 'Vendaval: el viento te empuja (' + s + ')', gFog: s => 'Niebla: los lobos llegan sin avisar (' + s + ')',
+    aMoles: '¡Topos en los campos! Golpéalos cuando asomen', gMoles: '¡Topo! Golpéalo antes de que se esconda', gHoles: 'Pisa los agujeros de los topos para taparlos', catScare: '¡El gato ahuyenta a los topos!', blown: '¡Se ha volado!', holeFill: '¡Tapado!',
     aBoar: '¡Un jabalí ha entrado en la granja!', gBoar: '¡Jabalí! Esquiva su embestida y golpéalo', deadBoar: 'El jabalí te ha arrollado. ¡Inténtalo otra vez!', deadBear: 'El oso te ha derribado. ¡Inténtalo otra vez!',
     seasons: ['Primavera', 'Verano', 'Otoño', 'Invierno'], aSeason: ['', '¡Llega el verano! Más sequías y cuervos', '¡Llega el otoño! Más tormentas, jabalíes y plagas', '¡Llega el invierno! Heladas, cultivos lentos y más lobos'],
     aOrder: (n, c, p) => '¡' + n + ' te hace un encargo: ' + c + ' ' + p + '!', gOrder: (c, p, s) => 'Encargo: lleva ' + c + ' ' + p + ' al vecino (' + s + ')', orderOk: r => '¡Encargo cumplido! +' + r, orderUp: u => '¡Encargo cumplido! Mejora gratis: ' + u, orderFail: 'El vecino se ha ido sin su encargo', stOrders: 'Encargos cumplidos',
-    aCombo: {crows: '¡Doble problema! Además vienen cuervos', bugs: '¡Doble problema! Además llega una plaga', coon: '¡Doble problema! Además ronda el mapache', boar: '¡Doble problema! Además entra un jabalí'},
+    aCombo: {crows: '¡Doble problema! Además vienen cuervos', bugs: '¡Doble problema! Además llega una plaga', coon: '¡Doble problema! Además ronda el mapache', boar: '¡Doble problema! Además entra un jabalí', wolves: '¡Doble problema! Algo se mueve en la niebla…'},
     up_ayudantes: 'Ayudantes', yum: n => '¡Ñam! +' + n, gEat: 'Quédate quieto en el puesto para comer y curarte', gEatNo: 'Sin comida en el puesto: deja zanahorias, huevos o queso para curarte',
     aAlpha: '¡Aullidos en el bosque… viene el lobo alfa!', gAlpha: '¡Lobo alfa! Apártate cuando se agache y golpéalo', alphaWin: '¡Has vencido al lobo alfa! +100',
     aNight: '¡Cae la noche de tormenta! Aguanta hasta el amanecer', gNight: s => 'Noche de tormenta: aguanta (' + s + ')', nightWin: '¡Amanece! Has sobrevivido a la noche +150',
@@ -289,11 +293,13 @@ const TXT = {
     aCoon: 'A raccoon is stealing coins!', gCoon: 'Raccoon thief! Catch it with the pitchfork', coonBack: n => 'You got ' + n + ' back!',
     aTax: n => 'The mayor’s tax collector wants ' + n, gTax: (n, s) => 'Tax collector: have ' + n + ' coins (' + s + ')', taxPaid: n => '-' + n + ' tax', taxNo: 'You could not pay!',
     deadWolf: 'The wolves got the better of you. Try again!', deadTax: 'Your debts with the mayor sank you. Try again!', stTax: 'Taxes paid',
-    pad_mariquitas: 'Ladybugs', pad_horcaHierro: 'Iron pitchfork', pad_invernadero: 'Greenhouse',
+    pad_mariquitas: 'Ladybugs', pad_horcaHierro: 'Iron pitchfork', pad_invernadero: 'Greenhouse', pad_gato: 'Farm cat', pad_correas: 'Strapped backpack', pad_farolillos: 'Lanterns',
+    aWind: 'A gale is blowing! Hold on to your backpack', aFog: 'A thick fog rolls in! You can’t see a thing', gWind: 'Your harvest is blowing away! Grab it before it’s gone', gWindNo: s => 'Gale: the wind pushes you (' + s + ')', gFog: s => 'Fog: wolves come without warning (' + s + ')',
+    aMoles: 'Moles in the fields! Hit them when they pop up', gMoles: 'Mole! Hit it before it hides', gHoles: 'Step on the mole holes to fill them', catScare: 'The cat chases the moles away!', blown: 'Blown away!', holeFill: 'Filled!',
     aBoar: 'A wild boar got into the farm!', gBoar: 'Boar! Dodge its charge and hit it', deadBoar: 'The boar ran you over. Try again!', deadBear: 'The bear knocked you down. Try again!',
     seasons: ['Spring', 'Summer', 'Autumn', 'Winter'], aSeason: ['', 'Summer is here! More droughts and crows', 'Autumn is here! More storms, boars and pests', 'Winter is here! Frost, slow crops and more wolves'],
     aOrder: (n, c, p) => n + ' has a request: ' + c + ' ' + p + '!', gOrder: (c, p, s) => 'Request: bring ' + c + ' ' + p + ' to the neighbour (' + s + ')', orderOk: r => 'Request done! +' + r, orderUp: u => 'Request done! Free upgrade: ' + u, orderFail: 'The neighbour left without their order', stOrders: 'Requests done',
-    aCombo: {crows: 'Double trouble! Crows are coming too', bugs: 'Double trouble! Pests are coming too', coon: 'Double trouble! The raccoon is around too', boar: 'Double trouble! A boar is coming too'},
+    aCombo: {crows: 'Double trouble! Crows are coming too', bugs: 'Double trouble! Pests are coming too', coon: 'Double trouble! The raccoon is around too', boar: 'Double trouble! A boar is coming too', wolves: 'Double trouble! Something moves in the fog…'},
     up_ayudantes: 'Helpers', yum: n => 'Yum! +' + n, gEat: 'Stand still at the stand to eat and heal', gEatNo: 'No food at the stand: drop off carrots, eggs or cheese to heal',
     aAlpha: 'Howls in the woods… the alpha wolf is coming!', gAlpha: 'Alpha wolf! Step away when it crouches and hit it', alphaWin: 'You beat the alpha wolf! +100',
     aNight: 'A stormy night falls! Hold on until dawn', gNight: s => 'Stormy night: hold on (' + s + ')', nightWin: 'Dawn! You survived the night +150',
@@ -321,7 +327,7 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 
 // ---------- state ----------
 let S, P, tiles = [], cust = [], queue = [], helpers = [], hens = [], cows = [], dairyT = 0, riders = [], rqueue = [], horses = [], rspawnT = 3;
-let flyers = [], floats = [], confetti = [], wolves = [], crows = [], coon = null, taxman = null, bolt = null, boars = [], hail = [], bear = null, order = null;
+let flyers = [], floats = [], confetti = [], wolves = [], crows = [], coon = null, taxman = null, bolt = null, boars = [], hail = [], bear = null, order = null, moles = [], drops = [];
 let mode = 'normal', spawnT = 1, padT = 0, padLock = false, cd = {h: 0, d: 0, c: 0, p: 0, e: 0, m: 0, q: 0, k: 0, cash: 0, f: 0, hc: 0, atk: 0, w: 0, ext: 0}, time = 0, saveT = 0, playing = false;
 const fresh = () => ({money: 0, coins: 0, done: [], paid: {}, shelf: {trigo: 0, zanahoria: 0, huevo: 0, leche: 0, queso: 0}, stack: [], px: 600, py: 520, tray: 0, fin: false, milk: 0, dIn: 0, dOut: 0, made: 0, milked: 0, taken: 0, lv: {}, hay: 0, hcoins: 0, rides: 0, playT: 0, endT: 0, earned: 0, served: 0, sold: {},
   hp: HP_MAX, ct: 0, regT: 0, water: 0, hens: 3, henT: 0, flood: 0, kills: 0, rotten: 0, ev: {wolfT: 180, wave: 0, wthT: rnd(270, 420), wthK: Math.random() < .5 ? 'sun' : 'rain', cur: null, storms: 0, crowT: rnd(240, 600), crowN: 0, coonT: rnd(300, 660), taxT: 600, taxN: 0, boltT: 8, boarT: rnd(540, 900), boarN: 0, bugT: rnd(360, 720), bugN: 0, spreadT: 5, ladyT: 2.5, hailT: 0}, fire: {}, taxPaid: 0, cause: ''});
@@ -329,6 +335,7 @@ const done = id => S.done.includes(id);
 const drought = () => CH() && S.ev.cur && S.ev.cur.k === 'sun', raining = () => CH() && S.ev.cur && (S.ev.cur.k === 'rain' || S.ev.cur.k === 'storm'), storming = () => CH() && S.ev.cur && S.ev.cur.k === 'storm';
 const frosty = () => CH() && S.ev.cur && S.ev.cur.k === 'frost' && !done('invernadero'), hailing = () => CH() && S.ev.cur && S.ev.cur.k === 'hail';
 const burning = k => CH() && S.fire && S.fire[k] > 0;
+const windy = () => CH() && S.ev.cur && S.ev.cur.k === 'wind', foggy = () => CH() && S.ev.cur && S.ev.cur.k === 'fog';
 const bearOn = () => !!bear && bear.st !== 'dead' && bear.st !== 'flee';
 const wolfHp = () => S.ct > 1500 ? 5 : S.ev.wave >= 8 ? 3 : 2;
 const bossBusy = T => { const nb = BOSS_T[S.ev.boss || 0]; return !!S.ev.night || !!bear || wolves.some(w => w.alpha && w.st !== 'dead') || (nb !== undefined && nb - T < 40) };
@@ -359,7 +366,7 @@ function start(d) {
   P = {x: S.px, y: S.py, dir: 1, moving: false, pend: 0};
   tiles = [];
   FIELDS.forEach(f => { for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) tiles.push({f, x: f.cx + (i - 1) * TS, y: f.cy + (j - 1) * TS, g: 1, wet: false, rot: 0}) });
-  cust = []; queue = []; flyers = []; floats = []; confetti = []; wolves = []; crows = []; coon = null; taxman = null; bolt = null; boars = []; hail = []; bear = null; order = null;
+  cust = []; queue = []; flyers = []; floats = []; confetti = []; wolves = []; crows = []; coon = null; taxman = null; bolt = null; boars = []; hail = []; bear = null; order = null; moles = []; drops = [];
   S.fire = S.fire || {};
   helpers = Object.keys(HELPERS).filter(done).map(makeHelper);
   hens = done('gallinero') ? makeHens(CH() ? S.hens : 3) : [];
@@ -460,6 +467,7 @@ function update(dt) {
   // crops
   for (const t of tiles) {
     if (!fieldOn(t.f)) continue;
+    if (CH() && t.hole) { if (dist(P.x, P.y, t.x, t.y) < 36) { t.hole = false; snd('fill', 300, .08, 'triangle', .05, .8); if (!floats.some(o => o.txt === tr('holeFill') && o.t < .8)) float(tr('holeFill'), t.x, t.y - 24, '#e8d29a') } continue }
     if (CH() && t.bug) { if (dist(P.x, P.y, t.x, t.y) < 36) cleanBug(t, true); continue }
     if (t.g < 1) {
       const wm = frosty() ? (t.cov ? .5 : 0) : drought() ? (t.wet ? 1.5 : .15) : raining() ? 1.25 : 1;
@@ -718,7 +726,7 @@ function updHelper(h, dt) {
     if (h.carry.length >= 6) { h.st = 'deliver'; return }
     if (CH()) {
       const L2 = lv('ayudantes'), mine = tiles.filter(t => fieldOn(t.f) && t.f.type === k), near = arr => arr.sort((a, b) => dist(h.x, h.y, a.x, a.y) - dist(h.x, h.y, b.x, b.y))[0];
-      const bug = near(mine.filter(t => t.bug)), ripe = nearestRipe(h.x, h.y, [k]);
+      const bug = near(mine.filter(t => t.bug || t.hole)), ripe = nearestRipe(h.x, h.y, [k]);
       const job = L2 >= 1 && bug ? ['bug', bug] : L2 >= 1 && frosty() && near(mine.filter(t => t.g < 1 && !t.cov && !t.bug)) ? ['cov', near(mine.filter(t => t.g < 1 && !t.cov && !t.bug))]
         : L2 >= 2 && drought() && near(mine.filter(t => t.g < 1 && !t.wet && !t.bug)) ? ['wet', near(mine.filter(t => t.g < 1 && !t.wet && !t.bug))] : !ripe && bug ? ['bug', bug] : null;
       if (job) {
@@ -814,6 +822,7 @@ function updWolf(w, dt) {
 function updChallenge(dt) {
   S.ct += dt; const T = S.ct, E = S.ev;
   // wolves: first pack at 3:00, then bigger packs every 2-3 minutes
+  if (!E.wW && T > E.wolfT - 8 && foggy() && !done('farolillos')) E.wW = 1; // in the fog the pack comes without warning
   if (!E.wW && T > E.wolfT - 8) { E.wW = 1; showAlert(done('horca') ? tr('aWolves') : tr('aWolvesNo'), 'red'); howl() }
   // wolves and boars never overlap: each waits until the other has been gone for 30 s
   if (wolves.some(w => w.st !== 'dead')) E.lastWolf = T;
@@ -839,12 +848,12 @@ function updChallenge(dt) {
   }
   const alpha = wolves.find(w => w.alpha && w.st !== 'dead' && w.st !== 'flee');
   if (alpha && (alpha.sumT -= dt) <= 0) { alpha.sumT = 12; if (wolves.filter(w => !w.alpha && w.st !== 'dead' && w.st !== 'flee').length < 2) { spawnWolves(1, wolfHp()); howl() } }
-  updBear(dt); updOrder(dt, T);
+  updBear(dt); updOrder(dt, T); updWind(dt); updMoles(dt, T);
   // weather: first drought at 5:00, first rain at 8:00, then alternating
   if (!E.cur) {
     if (T > E.wthT - 30 && Math.abs(E.wthT - E.wolfT) < 25) E.wthT = E.wolfT + 30;
-    if (!E.tW && T > E.wthT - 8) { E.tW = 1; showAlert(tr({sun: 'aSun', rain: 'aRain', storm: 'aStorm', frost: 'aFrost', hail: 'aHail'}[E.wthK]), E.wthK === 'sun' ? 'sun' : 'blue') }
-    if (T >= E.wthT) { const n = E.storms; E.cur = {k: E.wthK, end: T + (E.wthK === 'sun' ? Math.min(70, 40 + n * 5) + (season() === 1 ? 15 : 0) : E.wthK === 'hail' ? Math.min(40, 25 + n * 2) : Math.min(55, 35 + n * 4))}; if (T >= 1800) combo(E.cur.k, T) }
+    if (!E.tW && T > E.wthT - 8) { E.tW = 1; showAlert(tr({sun: 'aSun', rain: 'aRain', storm: 'aStorm', frost: 'aFrost', hail: 'aHail', wind: 'aWind', fog: 'aFog'}[E.wthK]), E.wthK === 'sun' ? 'sun' : 'blue') }
+    if (T >= E.wthT) { const n = E.storms; E.cur = {k: E.wthK, end: T + (E.wthK === 'sun' ? Math.min(70, 40 + n * 5) + (season() === 1 ? 15 : 0) : E.wthK === 'hail' ? Math.min(40, 25 + n * 2) : Math.min(55, 35 + n * 4))}; E.cur.wd = Math.random() < .5 ? 1 : -1; if (T >= 1800) combo(E.cur.k, T) }
   } else if (T >= E.cur.end) {
     if (E.cur.k === 'sun') tiles.forEach(t => t.wet = false);
     if (E.cur.k === 'frost') tiles.forEach(t => { t.cov = false; t.frz = 0 });
@@ -863,6 +872,7 @@ function updChallenge(dt) {
     const br = bearOn() && dist(P.x, P.y, bear.x, bear.y) < 90 ? bear : null;
     if (br && (!best || dist(P.x, P.y, br.x, br.y) - 20 < bd)) { hitBear(br); best = null }
     else if (bo && (!best || dist(P.x, P.y, bo.x, bo.y) < bd)) { hitBoar(bo); best = null }
+    else if (moles.some(m => m.st === 'up' && dist(P.x, P.y, m.x, m.y) < 70) && !(best && bd < 45)) hitMole(moles.filter(m => m.st === 'up').sort((a, b) => dist(P.x, P.y, a.x, a.y) - dist(P.x, P.y, b.x, b.y))[0])
     else if (coon && !coon.caught && dist(P.x, P.y, coon.x, coon.y) < 70 && (!best || dist(P.x, P.y, coon.x, coon.y) < bd)) { catchCoon(); best = null }
     else if (best) {
       cd.atk = .36; P.swing = .25; P.dir = best.x > P.x ? 1 : -1; best.hp -= DMG(); best.hit = .18;
@@ -897,13 +907,63 @@ function updChallenge(dt) {
 // from 30:00 every change of weather brings a second threat with it
 function combo(k, T) {
   const E = S.ev, boarOk = !bossBusy(T) && !wolvesOn() && !boars.length && T - (E.lastWolf ?? -99) >= 30 && E.wolfT - T > 60;
-  let c = {sun: 'crows', rain: 'bugs', storm: 'coon', frost: 'boar', hail: 'crows'}[k];
+  let c = {sun: 'crows', rain: 'bugs', storm: 'coon', frost: 'boar', hail: 'crows', wind: 'coon', fog: 'wolves'}[k];
+  if (c === 'wolves' && (bossBusy(T) || wolvesOn() || T - (E.lastBoar ?? -99) < 30)) c = 'bugs';
   if (c === 'crows' && done('espantapajaros')) c = k === 'hail' ? 'coon' : 'bugs';
   if (c === 'coon' && (coon || (S.coins < 8 && !(done('hipica') && S.hcoins >= 8)))) c = 'bugs';
   if (c === 'boar' && !boarOk) c = 'bugs';
-  if (c === 'crows') E.crowT = T + 3; else if (c === 'coon') E.coonT = T + 3; else if (c === 'boar') { E.boarT = T + 3; E.bW = 1 } else E.bugT = T + 3;
+  if (c === 'crows') E.crowT = T + 3; else if (c === 'wolves') { E.wolfT = T + 3; E.wW = 1 } else if (c === 'coon') E.coonT = T + 3; else if (c === 'boar') { E.boarT = T + 3; E.bW = 1 } else E.bugT = T + 3;
   S.combos = (S.combos || 0) + 1;
   setTimeout(() => { if (playing) showAlert(tr('aCombo')[c], 'red') }, 1200);
+}
+// gale: pushes the farmer and blows items out of the backpack (strapped backpack: half the push, nothing blown)
+function updWind(dt) {
+  const E = S.ev;
+  if (windy()) {
+    const wd = E.cur.wd || 1, st = done('correas');
+    P.x += wd * (st ? 35 : 75) * dt; collide(P, 16);
+    if (!st && (E.blowT = (E.blowT ?? 3) - dt) <= 0) {
+      E.blowT = rnd(2.2, 3.6);
+      if (S.stack.length - P.pend > 0) {
+        const k = S.stack.pop(), x = clamp(P.x + wd * rnd(120, 200), 30, W - 30), y = clamp(P.y + rnd(-40, 40), 160, H - 40);
+        drops.push({k, x, y, t: 0}); fly(k, P.x, P.y - 50, {x, y}, .4); float(tr('blown'), P.x, P.y - 90, '#cfe8ff'); snd('wind', 500, .2, 'sine', .04, .5);
+      }
+    }
+  }
+  const wd = (E.cur && E.cur.wd) || 1, cap = capacity();
+  for (const d of drops) {
+    d.t += dt; if (windy()) d.x += wd * 90 * dt;
+    if (d.t > .4 && S.stack.length < cap && dist(P.x, P.y, d.x, d.y) < 36) { d.gone = true; S.stack.push(d.k); P.pend++; fly(d.k, d.x, d.y, () => ({x: P.x, y: P.y - 50 - (S.stack.length - 1) * 8}), .25, 1, () => P.pend--); snd('h', 700, .06, 'triangle', .05) }
+    else if (d.t > 10 || d.x < 10 || d.x > W - 10) { d.gone = true; S.blownLost = (S.blownLost || 0) + 1 }
+  }
+  drops = drops.filter(d => !d.gone);
+}
+// moles: pop up on the fields; if you don't hit them in time they leave a hole where nothing grows (a cat keeps them away)
+function updMoles(dt, T) {
+  const E = S.ev;
+  if (E.moleT === undefined) E.moleT = Math.max(T, 420) + rnd(0, 180);
+  if (T >= E.moleT) {
+    E.moleT = T + rnd(150, 210) * (season() === 0 ? .7 : 1);
+    if (done('gato')) float(tr('catScare'), CAT.x, CAT.y - 60, '#fff');
+    else if (bossBusy(T)) E.moleT = T + 20;
+    else { const n = Math.min(5, 3 + Math.floor((E.moleN || 0) / 2)); E.moleN = (E.moleN || 0) + 1; for (let i = 0; i < n; i++) moles.push({st: 'down', t: rnd(.3, 2.5), pops: 4, x: 0, y: 0, tile: null}); showAlert(tr('aMoles'), ''); snd('mole', 260, .2, 'square', .04, .6) }
+  }
+  for (const m of moles) {
+    m.t -= dt;
+    if (m.st === 'down' && m.t <= 0) {
+      const busy = moles.map(o => o.tile), opts = tiles.filter(t => fieldOn(t.f) && !t.hole && !busy.includes(t));
+      if (!opts.length) { m.gone = true; continue }
+      const t = opts[Math.random() * opts.length | 0]; m.tile = t; m.x = t.x; m.y = t.y; m.st = 'up'; m.t = 1.7;
+    } else if (m.st === 'up' && m.t <= 0) {
+      const t = m.tile; t.hole = true; t.g = 0; t.wet = false; t.cov = false; t.rot = 0; S.holes = (S.holes || 0) + 1;
+      m.tile = null; m.pops--; if (m.pops > 0) { m.st = 'down'; m.t = rnd(.5, 1.3) } else m.gone = true;
+    } else if (m.st === 'hit' && m.t < -.6) m.gone = true;
+  }
+  moles = moles.filter(m => !m.gone);
+}
+function hitMole(m) {
+  cd.atk = .36; P.swing = .25; P.dir = m.x > P.x ? 1 : -1; m.st = 'hit'; m.t = 0; m.tile = null;
+  S.money += 3; S.molesHit = (S.molesHit || 0) + 1; updHud(); fly('moneda', m.x, m.y - 20, () => ({x: P.x, y: P.y - 30}), .35); snd('bonk', 420, .1, 'square', .06, .5);
 }
 function updCrows(dt, T) {
   const E = S.ev;
@@ -1106,7 +1166,7 @@ function hitBoar(b) {
 }
 // pests: bugs spread from plant to plant; walking over a plant cleans it, ladybugs clean on their own
 function cleanBug(t, byPlayer, helper) {
-  t.bug = false;
+  t.bug = false; t.hole = false;
   if (helper) { if (!floats.some(o => o.txt === tr('bugsOff') && o.t < .8)) float(tr('bugsOff'), t.x, t.y - 24, '#d8f5b0'); return }
   if (byPlayer) { snd('bug', 1100, .05, 'square', .03, .5); if (!floats.some(o => o.txt === tr('bugsOff') && o.t < .8)) float(tr('bugsOff'), t.x, t.y - 24, '#d8f5b0') }
   else fly('mariquita', BUGHOUSE.x, BUGHOUSE.y - 30, {x: t.x, y: t.y - 6}, .6);
@@ -1186,8 +1246,13 @@ function updGoal() {
   else if (raining()) { const r = nearestRipe(P.x, P.y, ['trigo', 'zanahoria']); g = {t: tr('gRain')(left), ...(r && S.stack.length < cap ? {x: r.x, y: r.y} : S.stack.length ? DZ : {})} }
   else if (hailing()) g = {t: tr('gHail')(left)};
   else if (frosty() && tiles.some(t => fieldOn(t.f) && t.g < 1 && !t.cov && !t.bug)) { const t = tiles.filter(t => fieldOn(t.f) && t.g < 1 && !t.cov && !t.bug).sort((a, b) => dist(P.x, P.y, a.x, a.y) - dist(P.x, P.y, b.x, b.y))[0]; g = {t: tr('gFrost')(left), x: t.x, y: t.y} }
+  else if (CH() && moles.some(m => m.st === 'up') && done('horca')) { const m = moles.filter(m => m.st === 'up').sort((a, b) => dist(P.x, P.y, a.x, a.y) - dist(P.x, P.y, b.x, b.y))[0]; g = {t: tr('gMoles'), x: m.x, y: m.y} }
+  else if (CH() && drops.length) { const d = drops.slice().sort((a, b) => dist(P.x, P.y, a.x, a.y) - dist(P.x, P.y, b.x, b.y))[0]; g = {t: tr('gWind'), x: d.x, y: d.y} }
   else if (CH() && tiles.some(t => fieldOn(t.f) && t.bug)) { const t = tiles.filter(t => fieldOn(t.f) && t.bug).sort((a, b) => dist(P.x, P.y, a.x, a.y) - dist(P.x, P.y, b.x, b.y))[0]; g = {t: tr('gBugs'), x: t.x, y: t.y} }
   else if (CH() && order && order.st === 'wait') g = {t: tr('gOrder')(order.n - order.got, prodName(order.k), Math.max(0, Math.ceil(order.t))), x: order.x, y: order.y};
+  else if (CH() && tiles.some(t => fieldOn(t.f) && t.hole)) { const t = tiles.filter(t => fieldOn(t.f) && t.hole).sort((a, b) => dist(P.x, P.y, a.x, a.y) - dist(P.x, P.y, b.x, b.y))[0]; g = {t: tr('gHoles'), x: t.x, y: t.y} }
+  else if (CH() && windy()) g = {t: tr('gWindNo')(left)};
+  else if (CH() && foggy()) g = {t: tr('gFog')(left)};
   else if (CH() && S.hp === 1) g = {t: tr('gEatNo')};
   else if (CH() && crows.some(c => c.st === 'eat')) { const c = crows.filter(c => c.st === 'eat').sort((a, b) => dist(P.x, P.y, a.x, a.y) - dist(P.x, P.y, b.x, b.y))[0]; g = {t: tr('gCrows'), x: c.x, y: c.y} }
   else if (!done('ayudante')) {
@@ -1283,6 +1348,17 @@ function drawItem(t, x, y, s = 1) {
     ctx.strokeStyle = '#8f99a6'; ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.beginPath();
     ctx.moveTo(-6, -5); ctx.lineTo(6, -5); for (const x of [-6, 0, 6]) { ctx.moveTo(x, -5); ctx.lineTo(x, -15) } ctx.stroke(); ctx.lineCap = 'butt';
     ctx.restore();
+  } else if (t === 'gato') {
+    ctx.fillStyle = '#e9903a'; tri(-10, -4, -4, -8, -9, -15); tri(10, -4, 4, -8, 9, -15); circ(0, 0, 11);
+    ctx.fillStyle = '#fff3e0'; ell(0, 4, 6, 4); ctx.fillStyle = '#3b2a1a'; circ(-4, -1, 1.6); circ(4, -1, 1.6); ctx.fillStyle = '#e889b5'; circ(0, 2.5, 1.5);
+    ctx.strokeStyle = '#c26a22'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-4, -8); ctx.lineTo(-3, -5); ctx.moveTo(4, -8); ctx.lineTo(3, -5); ctx.stroke();
+  } else if (t === 'correas') {
+    ctx.fillStyle = '#b5652e'; rr(-10, -10, 20, 22, 6); ctx.fillStyle = '#d98a4a'; rr(-8, -4, 16, 9, 3);
+    ctx.strokeStyle = '#3b2a1a'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(-13, -9); ctx.lineTo(13, 11); ctx.moveTo(13, -9); ctx.lineTo(-13, 11); ctx.stroke();
+    ctx.fillStyle = '#f5bd2e'; rr(-3, -3, 6, 6, 1.5);
+  } else if (t === 'farolillo') {
+    ctx.fillStyle = 'rgba(255,214,92,.35)'; circ(0, -3, 14); ctx.fillStyle = '#3b2a1a'; rr(-1.5, 2, 3, 12, 1); rr(-7, -12, 14, 3, 1.5);
+    ctx.fillStyle = '#ffd65c'; rr(-5.5, -9, 11, 11, 3); ctx.fillStyle = '#fff3b0'; rr(-2.5, -7, 5, 7, 2); ctx.fillStyle = '#3b2a1a'; rr(-6, 1, 12, 2.5, 1);
   } else if (t === 'mariquita') {
     ctx.fillStyle = '#222'; circ(0, -7, 4); ctx.fillStyle = '#e5484d'; ell(0, 1, 8, 9); ctx.fillStyle = '#222'; ctx.fillRect(-.6, -7, 1.2, 17); circ(-4, -1, 1.8); circ(4, 2, 1.8); circ(-3, 5, 1.5); circ(4, -3, 1.4);
   } else if (t === 'horcaHierro') {
@@ -1433,6 +1509,34 @@ function drawWolf(w) {
   if (w.st === 'lunge') { ctx.restore(); label('!', x + d * 16, y - 50, 14, '#d9534f') }
   if (w.hp > 0 && w.hp < w.max) { ctx.fillStyle = 'rgba(59,42,26,.8)'; rr(x - 14, y - 44, 28, 6, 3); ctx.fillStyle = '#e5484d'; rr(x - 13, y - 43, 26 * w.hp / w.max, 4, 2) }
   if (w.alpha) ctx.restore();
+}
+function drawMole(m) {
+  const x = m.x, y = m.y;
+  if (m.st === 'up') {
+    const k = clamp((1.7 - m.t) / .25, 0, 1);
+    ctx.fillStyle = '#6e4630'; ell(x, y + 2, 17, 8); ctx.fillStyle = '#24160c'; ell(x, y + 1, 11, 5);
+    ctx.save(); ctx.beginPath(); ctx.rect(x - 20, y - 40, 40, 41); ctx.clip();
+    const hy = y + 10 - 20 * k;
+    ctx.fillStyle = '#5b4636'; circ(x, hy, 11); ctx.fillStyle = '#7a614d'; ell(x, hy + 4, 7, 5);
+    ctx.fillStyle = '#ff8fb1'; circ(x, hy + 2, 3.2); ctx.fillStyle = '#111'; circ(x - 4.5, hy - 3.5, 1.4); circ(x + 4.5, hy - 3.5, 1.4);
+    ctx.fillStyle = '#f2c9a8'; ell(x - 9, hy + 7, 4, 2.6); ell(x + 9, hy + 7, 4, 2.6);
+    ctx.restore();
+    if (m.t < .5) label('!', x, y - 34, 12, '#d9534f');
+  } else if (m.st === 'hit') {
+    ctx.globalAlpha = clamp(1 + m.t / .6, 0, 1); ctx.fillStyle = '#5b4636'; ell(x, y - 2, 12, 7); ctx.fillStyle = '#ffd65c';
+    for (let i = 0; i < 3; i++) { const a = time * 6 + i * 2.1; circ(x + Math.cos(a) * 12, y - 18 + Math.sin(a) * 4, 2.5) } ctx.globalAlpha = 1;
+  }
+}
+function drawCat() {
+  const x = CAT.x, y = CAT.y, tl = Math.sin(time * 2) * 4;
+  ctx.fillStyle = 'rgba(0,0,0,.15)'; ell(x, y, 16, 5);
+  ctx.strokeStyle = '#d17a2c'; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x + 10, y - 4); ctx.quadraticCurveTo(x + 24, y - 8, x + 20 + tl, y - 22); ctx.stroke(); ctx.lineCap = 'butt';
+  ctx.fillStyle = '#e9903a'; ell(x, y - 10, 13, 11); drawItem('gato', x - 2, y - 28, 1);
+}
+function drawLantern(x, y) {
+  ctx.fillStyle = 'rgba(0,0,0,.15)'; ell(x, y, 8, 3); ctx.fillStyle = '#5a3a24'; rr(x - 2.5, y - 44, 5, 44, 2); rr(x - 2.5, y - 44, 14, 3, 1.5);
+  if (foggy() || S.ev.night) { ctx.fillStyle = 'rgba(255,214,92,.28)'; circ(x + 10, y - 30, 26) }
+  drawItem('farolillo', x + 10, y - 30, .9);
 }
 function drawBear(b) {
   const x = b.x, y = b.y, d = b.dir, st = b.moving ? Math.sin(time * 9 + x) * 3 : 0;
@@ -1728,6 +1832,7 @@ function drawCrops() {
     }
     if (CH() && t.cov && frosty()) { ctx.fillStyle = '#c98f5a'; rr(t.x - 18, t.y - 16, 36, 26, 6); ctx.fillStyle = '#e8b27a'; for (let i = 0; i < 3; i++) rr(t.x - 18, t.y - 12 + i * 8, 36, 3, 1.5) }
     if (CH() && t.frz > 0 && frosty() && !t.cov) { ctx.fillStyle = 'rgba(220,240,255,' + Math.min(.8, t.frz / 15) + ')'; rr(t.x - 20, t.y - 18, 40, 32, 8) }
+    if (CH() && t.hole) { ctx.fillStyle = '#8b5a3c'; ell(t.x - 15, t.y - 2, 7, 4.5); ell(t.x + 14, t.y - 1, 6, 4); ell(t.x + 2, t.y - 9, 6, 3.5); ctx.fillStyle = '#5a3a24'; ell(t.x, t.y, 15, 9); ctx.fillStyle = '#24160c'; ell(t.x, t.y + 1, 10, 5.5) }
     if (CH() && t.bug) { ctx.fillStyle = 'rgba(150,160,60,.35)'; circ(t.x, t.y - 4, 16); ctx.fillStyle = '#2b2b1f'; for (let i = 0; i < 5; i++) { const a = time * 3 + i * 1.3 + t.x; circ(t.x + Math.cos(a) * (6 + i * 2), t.y - 6 + Math.sin(a * 1.4) * 8, 1.9) } }
     if (t.rot > 0 && g >= 1) { ctx.fillStyle = 'rgba(110,80,40,' + Math.min(.6, t.rot / 8 * .7) + ')'; circ(t.x, t.y - 4, 14) }
   }
@@ -1818,6 +1923,10 @@ function render() {
   for (const b of boars) L.push([b.y, () => drawBoar(b)]);
   if (bear) L.push([bear.y, () => drawBear(bear)]);
   if (order) L.push([order.y, () => drawOrder(order)]);
+  for (const m of moles) if (m.st !== 'down') L.push([m.y - 1, () => drawMole(m)]);
+  for (const d of drops) L.push([d.y, () => { const b = Math.sin(time * 8 + d.x) * 2; ctx.fillStyle = 'rgba(0,0,0,.15)'; ell(d.x, d.y + 6, 9, 3); drawItem(d.k, d.x, d.y - 4 + b, 1); if (d.t > 7 && Math.floor(time * 6) % 2) { ctx.fillStyle = 'rgba(255,255,255,.5)'; circ(d.x, d.y - 4, 10) } }]);
+  if (CH() && done('gato')) L.push([CAT.y, drawCat]);
+  if (CH() && done('farolillos')) for (const [x, y] of LANTERNS) L.push([y, () => drawLantern(x, y)]);
   for (const h of hail) L.push([h.y + 30, () => drawHail(h)]);
   if (done('mariquitas')) L.push([BUGHOUSE.y, drawBugHouse]);
   if (coon) L.push([coon.y, () => drawCoon(coon)]);
@@ -1859,7 +1968,9 @@ function render() {
     if (storming()) { ctx.fillStyle = 'rgba(20,25,50,.18)'; ctx.fillRect(0, 0, cw, ch) }
     if (CH() && S.ev.cur && S.ev.cur.k === 'frost') { ctx.fillStyle = 'rgba(200,230,255,.22)'; ctx.fillRect(0, 0, cw, ch); ctx.fillStyle = 'rgba(255,255,255,.85)'; for (let i = 0; i < 60; i++) { const x = ((i * 131.7 + Math.sin(time + i) * 30 + time * 20) % (cw + 40)) - 20, y = ((i * 77.3 + time * 60) % (ch + 20)) - 10; circ(x, y, 2 + (i % 3)) } }
     if (hailing()) { ctx.fillStyle = 'rgba(90,100,125,.2)'; ctx.fillRect(0, 0, cw, ch) }
-    if (S.ev.night) { const px = (P.x - cam.x) * scale, py = (P.y - 30 - cam.y) * scale, gr = ctx.createRadialGradient(px, py, 70 * scale, px, py, 300 * scale); gr.addColorStop(0, 'rgba(8,10,30,0)'); gr.addColorStop(1, 'rgba(8,10,30,.72)'); ctx.fillStyle = gr; ctx.fillRect(0, 0, cw, ch) }
+    if (windy()) { const wd = S.ev.cur.wd || 1; ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.lineWidth = 2; ctx.beginPath(); for (let i = 0; i < 40; i++) { const len = 40 + (i % 5) * 14, x = ((i * 97 + time * 700 * wd) % (cw + 200) + cw + 200) % (cw + 200) - 100, y = (i * 53 + Math.sin(time + i) * 8) % ch; ctx.moveTo(x, y); ctx.lineTo(x - wd * len, y) } ctx.stroke() }
+    if (foggy()) { const lt = done('farolillos'), px = (P.x - cam.x) * scale, py = (P.y - 30 - cam.y) * scale, gr = ctx.createRadialGradient(px, py, (lt ? 200 : 80) * scale, px, py, (lt ? 420 : 230) * scale); gr.addColorStop(0, 'rgba(222,226,230,0)'); gr.addColorStop(1, 'rgba(222,226,230,.94)'); ctx.fillStyle = gr; ctx.fillRect(0, 0, cw, ch) }
+    if (S.ev.night) { const lt = done('farolillos'), px = (P.x - cam.x) * scale, py = (P.y - 30 - cam.y) * scale, gr = ctx.createRadialGradient(px, py, (lt ? 140 : 70) * scale, px, py, (lt ? 380 : 300) * scale); gr.addColorStop(0, 'rgba(8,10,30,0)'); gr.addColorStop(1, 'rgba(8,10,30,.72)'); ctx.fillStyle = gr; ctx.fillRect(0, 0, cw, ch) }
     if (P.hurt > 0) { ctx.fillStyle = 'rgba(220,40,40,' + P.hurt * .6 + ')'; ctx.fillRect(0, 0, cw, ch) }
     if (bolt) {
       ctx.fillStyle = 'rgba(255,255,240,' + bolt.t * 1.4 + ')'; ctx.fillRect(0, 0, cw, ch);
