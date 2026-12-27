@@ -160,12 +160,14 @@ const CAPS = {ayudante: '#3aa35b', ayudante2: '#e0662e', lechero: '#5b8fd6', caj
 const CASHIER = {x: 845, y: 405};
 // challenge mode: pitchfork + wolves, drought (well + watering can), rain and floods
 const WELL = {x: 520, y: 650}, WATER_MAX = 12, HP_MAX = 3, COOP = {x: 690, y: 730, w: 220, h: 140};
-const SCARE = {x: 640, y: 640}, ROD = {x: 770, y: 225}, TAXSPOT = {x: 520, y: 275};
+const BUGHOUSE = {x: 520, y: 775}, SCARE = {x: 640, y: 640}, ROD = {x: 770, y: 225}, TAXSPOT = {x: 520, y: 275};
 const CH_PADS = [{id: 'horca', price: 2, x: 720, y: 500, icon: 'horca'}, PADS[0], {id: 'pozo', price: 40, x: WELL.x, y: WELL.y, icon: 'regadera'}, ...PADS.slice(1, 5),
-  {id: 'espantapajaros', price: 200, x: SCARE.x, y: SCARE.y, icon: 'espantapajaros'}, ...PADS.slice(5, 7), {id: 'pararrayos', price: 300, x: ROD.x, y: ROD.y, icon: 'pararrayos'}, ...PADS.slice(7)];
+  {id: 'espantapajaros', price: 200, x: SCARE.x, y: SCARE.y, icon: 'espantapajaros'}, ...PADS.slice(5, 6), {id: 'mariquitas', price: 250, x: BUGHOUSE.x, y: BUGHOUSE.y, icon: 'mariquita'}, ...PADS.slice(6, 7), {id: 'pararrayos', price: 300, x: ROD.x, y: ROD.y, icon: 'pararrayos'},
+  ...PADS.slice(7, 8), {id: 'horcaHierro', price: 350, x: 1000, y: 470, icon: 'horcaHierro'}, ...PADS.slice(8, 10), {id: 'invernadero', price: 600, x: 1010, y: 760, icon: 'invernadero'}, ...PADS.slice(10)];
 // buildings a lightning bolt can set on fire (r = how close you must be to put it out)
 const BUILD = {puesto: {x: 600, y: 335, r: 130}, gallinero: {x: 800, y: 745, r: 95}, vacas: {x: 400, y: 900, r: 95}, queseria: {x: 650, y: 925, r: 95}, hipica: {x: 1230, y: 440, r: 95}};
-const CYC = ['sun', 'rain', 'sun', 'storm'];
+const CYC = ['sun', 'rain', 'sun', 'storm', 'frost', 'rain', 'sun', 'hail'];
+const DMG = () => done('horcaHierro') ? 2 : 1;
 const pads = () => mode === 'chal' ? CH_PADS : PADS;
 const CH = () => mode === 'chal';
 const SPECIES = [
@@ -208,6 +210,11 @@ const TXT = {
     aCoon: '¡Un mapache está robando monedas!', gCoon: '¡Mapache ladrón! Atrápalo con la horca', coonBack: n => '¡Recuperas ' + n + '!',
     aTax: n => 'El recaudador del alcalde viene a cobrar ' + n, gTax: (n, s) => 'Recaudador: ten ' + n + ' monedas (' + s + ')', taxPaid: n => '-' + n + ' impuesto', taxNo: '¡No tenías para pagar!',
     deadWolf: 'Los lobos han podido contigo. ¡Inténtalo otra vez!', deadTax: 'Las deudas con el alcalde te han hundido. ¡Inténtalo otra vez!', stTax: 'Impuestos pagados',
+    pad_mariquitas: 'Mariquitas', pad_horcaHierro: 'Horca de hierro', pad_invernadero: 'Invernadero',
+    aBoar: '¡Un jabalí ha entrado en la granja!', gBoar: '¡Jabalí! Esquiva su embestida y golpéalo', deadBoar: 'El jabalí te ha arrollado. ¡Inténtalo otra vez!',
+    aBugs: '¡Plaga de bichos en los cultivos!', gBugs: '¡Plaga! Pasa por encima de las plantas con bichos', bugsOff: '¡Fuera bichos!',
+    aFrost: 'Se acerca una helada: tapa los cultivos que crecen', gFrost: s => 'Helada: pasa por encima para tapar las plantas (' + s + ')', frozen: '¡Helado!',
+    aHail: 'Se acerca granizo: esquiva las sombras', gHail: s => 'Granizo: esquiva las sombras que caen (' + s + ')', deadHail: 'El granizo te ha dejado fuera de combate. ¡Inténtalo otra vez!', ironUp: '¡Horca de hierro: doble daño!',
     stSurv: 'Tiempo sobrevivido', stWolves: 'Lobos derrotados', stWaves: 'Oleadas de lobos', stStorms: 'Sequías y lluvias superadas', stBest: 'Récord del desafío',
   },
   en: {
@@ -243,6 +250,11 @@ const TXT = {
     aCoon: 'A raccoon is stealing coins!', gCoon: 'Raccoon thief! Catch it with the pitchfork', coonBack: n => 'You got ' + n + ' back!',
     aTax: n => 'The mayor’s tax collector wants ' + n, gTax: (n, s) => 'Tax collector: have ' + n + ' coins (' + s + ')', taxPaid: n => '-' + n + ' tax', taxNo: 'You could not pay!',
     deadWolf: 'The wolves got the better of you. Try again!', deadTax: 'Your debts with the mayor sank you. Try again!', stTax: 'Taxes paid',
+    pad_mariquitas: 'Ladybugs', pad_horcaHierro: 'Iron pitchfork', pad_invernadero: 'Greenhouse',
+    aBoar: 'A wild boar got into the farm!', gBoar: 'Boar! Dodge its charge and hit it', deadBoar: 'The boar ran you over. Try again!',
+    aBugs: 'Bugs are spreading through the crops!', gBugs: 'Pests! Walk over the plants with bugs', bugsOff: 'Bugs gone!',
+    aFrost: 'Frost is coming: cover your growing crops', gFrost: s => 'Frost: walk over plants to cover them (' + s + ')', frozen: 'Frozen!',
+    aHail: 'Hail is coming: dodge the shadows', gHail: s => 'Hail: dodge the falling shadows (' + s + ')', deadHail: 'The hail knocked you out. Try again!', ironUp: 'Iron pitchfork: double damage!',
     stSurv: 'Time survived', stWolves: 'Wolves defeated', stWaves: 'Wolf packs', stStorms: 'Droughts and rains survived', stBest: 'Challenge record',
   },
 };
@@ -263,14 +275,15 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 
 // ---------- state ----------
 let S, P, tiles = [], cust = [], queue = [], helpers = [], hens = [], cows = [], dairyT = 0, riders = [], rqueue = [], horses = [], rspawnT = 3;
-let flyers = [], floats = [], confetti = [], wolves = [], crows = [], coon = null, taxman = null, bolt = null;
+let flyers = [], floats = [], confetti = [], wolves = [], crows = [], coon = null, taxman = null, bolt = null, boars = [], hail = [];
 let mode = 'normal', spawnT = 1, padT = 0, padLock = false, cd = {h: 0, d: 0, c: 0, p: 0, e: 0, m: 0, q: 0, k: 0, cash: 0, f: 0, hc: 0, atk: 0, w: 0, ext: 0}, time = 0, saveT = 0, playing = false;
 const fresh = () => ({money: 0, coins: 0, done: [], paid: {}, shelf: {trigo: 0, zanahoria: 0, huevo: 0, leche: 0, queso: 0}, stack: [], px: 600, py: 520, tray: 0, fin: false, milk: 0, dIn: 0, dOut: 0, made: 0, milked: 0, taken: 0, lv: {}, hay: 0, hcoins: 0, rides: 0, playT: 0, endT: 0, earned: 0, served: 0, sold: {},
-  hp: HP_MAX, ct: 0, regT: 0, water: 0, hens: 3, henT: 0, flood: 0, kills: 0, rotten: 0, ev: {wolfT: 180, wave: 0, wthT: 300, wthK: 'sun', cur: null, storms: 0, cyc: 0, crowT: 255, crowN: 0, coonT: 450, taxT: 600, taxN: 0, boltT: 8}, fire: {}, taxPaid: 0, cause: ''});
+  hp: HP_MAX, ct: 0, regT: 0, water: 0, hens: 3, henT: 0, flood: 0, kills: 0, rotten: 0, ev: {wolfT: 180, wave: 0, wthT: 300, wthK: 'sun', cur: null, storms: 0, cyc: 0, crowT: 255, crowN: 0, coonT: 450, taxT: 600, taxN: 0, boltT: 8, boarT: 750, boarN: 0, bugT: 570, bugN: 0, spreadT: 5, ladyT: 2.5, hailT: 0}, fire: {}, taxPaid: 0, cause: ''});
 const done = id => S.done.includes(id);
 const drought = () => CH() && S.ev.cur && S.ev.cur.k === 'sun', raining = () => CH() && S.ev.cur && (S.ev.cur.k === 'rain' || S.ev.cur.k === 'storm'), storming = () => CH() && S.ev.cur && S.ev.cur.k === 'storm';
+const frosty = () => CH() && S.ev.cur && S.ev.cur.k === 'frost' && !done('invernadero'), hailing = () => CH() && S.ev.cur && S.ev.cur.k === 'hail';
 const burning = k => CH() && S.fire && S.fire[k] > 0;
-const wolvesOn = () => wolves.some(w => w.st !== 'dead' && w.st !== 'flee');
+const wolvesOn = () => wolves.some(w => w.st !== 'dead' && w.st !== 'flee') || boars.some(b => b.st !== 'dead' && b.st !== 'flee');
 const lv = k => (S.lv && S.lv[k]) || 0;
 const capacity = () => done('mochila') ? 16 + 4 * lv('mochila') : 8;
 const speed = () => done('botas') ? 300 + 20 * lv('velocidad') : 215;
@@ -297,7 +310,7 @@ function start(d) {
   P = {x: S.px, y: S.py, dir: 1, moving: false, pend: 0};
   tiles = [];
   FIELDS.forEach(f => { for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) tiles.push({f, x: f.cx + (i - 1) * TS, y: f.cy + (j - 1) * TS, g: 1, wet: false, rot: 0}) });
-  cust = []; queue = []; flyers = []; floats = []; confetti = []; wolves = []; crows = []; coon = null; taxman = null; bolt = null;
+  cust = []; queue = []; flyers = []; floats = []; confetti = []; wolves = []; crows = []; coon = null; taxman = null; bolt = null; boars = []; hail = [];
   S.fire = S.fire || {};
   helpers = Object.keys(HELPERS).filter(done).map(makeHelper);
   hens = done('gallinero') ? makeHens(CH() ? S.hens : 3) : [];
@@ -375,7 +388,7 @@ function collide(o, r) {
 }
 function nearestRipe(x, y, types) {
   let best = null, bd = 1e9;
-  for (const t of tiles) if (fieldOn(t.f) && t.g >= 1 && types.includes(t.f.type)) { const d = dist(x, y, t.x, t.y); if (d < bd) { bd = d; best = t } }
+  for (const t of tiles) if (fieldOn(t.f) && t.g >= 1 && !t.bug && types.includes(t.f.type)) { const d = dist(x, y, t.x, t.y); if (d < bd) { bd = d; best = t } }
   return best;
 }
 
@@ -398,15 +411,20 @@ function update(dt) {
   // crops
   for (const t of tiles) {
     if (!fieldOn(t.f)) continue;
+    if (CH() && t.bug) { if (dist(P.x, P.y, t.x, t.y) < 36) cleanBug(t, true); continue }
     if (t.g < 1) {
-      const wm = drought() ? (t.wet ? 1.5 : .15) : raining() ? 1.25 : 1;
+      const wm = frosty() ? (t.cov ? .5 : 0) : drought() ? (t.wet ? 1.5 : .15) : raining() ? 1.25 : 1;
       t.g = Math.min(1, t.g + dt / (GROW[t.f.type] * growMul()) * wm);
+      if (frosty() && !t.cov) {
+        if (dist(P.x, P.y, t.x, t.y) < 40) { t.cov = true; t.frz = 0; snd('cov', 500, .06, 'triangle', .04, .8) }
+        else if ((t.frz = (t.frz || 0) + dt) > 15) { t.g = 0; t.frz = 0; S.frozen = (S.frozen || 0) + 1; if (!floats.some(o => o.txt === tr('frozen') && dist(o.x, o.y, t.x, t.y - 20) < 150)) float(tr('frozen'), t.x, t.y - 20, '#cfeaff') }
+      }
       if (drought() && !t.wet && done('pozo') && S.water > 0 && dist(P.x, P.y, t.x, t.y) < 40) { t.wet = true; t.splash = .4; S.water--; snd('w', 900, .06, 'sine', .04, .6) }
       t.rot = 0;
     } else if (CH() && S.flood > .6 && (t.rot = (t.rot || 0) + dt) > 8) {
       t.g = 0; t.rot = 0; t.wet = false; S.rotten++; if (!floats.some(o => o.txt === tr('rotten') && dist(o.x, o.y, t.x, t.y - 20) < 150)) float(tr('rotten'), t.x, t.y - 20, '#c9a27a'); snd('rot', 180, .15, 'sawtooth', .03, .6);
     } else if (S.stack.length < cap && cd.h <= 0 && dist(P.x, P.y, t.x, t.y) < 38) {
-      t.g = 0; t.wet = false; t.rot = 0; S.stack.push(t.f.type); P.pend++; cd.h = .05;
+      t.g = 0; t.wet = false; t.rot = 0; t.cov = false; S.stack.push(t.f.type); P.pend++; cd.h = .05;
       fly(t.f.type, t.x, t.y - 10, () => ({x: P.x, y: P.y - 50 - (S.stack.length - 1) * 8}), .25, 1, () => P.pend--);
       snd('h', 520 + S.stack.length * 25, .07, 'triangle', .06);
     }
@@ -557,6 +575,7 @@ function unlock(p) {
   if (p.id === 'vacas') { cows = makeCows(); S.milk = 2 }
   if (p.id === 'hipica') { horses = makeHorses(); S.hay = 5 }
   if (p.id === 'pozo') S.water = WATER_MAX;
+  if (p.id === 'horcaHierro') float(tr('ironUp'), P.x, P.y - 90);
   if (p.id === 'mochila') float(tr('cap16'), P.x, P.y - 90);
   if (p.id === 'botas') float(tr('faster'), P.x, P.y - 90);
   if (p.id === 'feria') {
@@ -699,7 +718,7 @@ function spawnWolves(n, hp) {
   }
 }
 function hurtPlayer(w, cause = 'wolf') {
-  if ((P.inv > 0 && w) || S.dead) return;
+  if ((P.inv > 0 && cause !== 'tax') || S.dead) return;
   S.hp--; S.regT = 0; P.inv = 1.8; P.hurt = .45; S.cause = cause;
   if (w) { const a = Math.atan2(P.y - w.y, P.x - w.x); P.kb = {x: Math.cos(a) * 90, y: Math.sin(a) * 90} }
   float(tr('ouch'), P.x, P.y - 80, '#ffb3b3'); snd('hurt', 220, .25, 'square', .07, .5); updHud();
@@ -734,10 +753,11 @@ function updChallenge(dt) {
   // weather: first drought at 5:00, first rain at 8:00, then alternating
   if (!E.cur) {
     if (T > E.wthT - 30 && Math.abs(E.wthT - E.wolfT) < 25) E.wthT = E.wolfT + 30;
-    if (!E.tW && T > E.wthT - 8) { E.tW = 1; showAlert(tr(E.wthK === 'sun' ? 'aSun' : E.wthK === 'storm' ? 'aStorm' : 'aRain'), E.wthK === 'sun' ? 'sun' : 'blue') }
-    if (T >= E.wthT) { const n = E.storms; E.cur = {k: E.wthK, end: T + (E.wthK === 'sun' ? Math.min(70, 40 + n * 5) : Math.min(55, 35 + n * 4))} }
+    if (!E.tW && T > E.wthT - 8) { E.tW = 1; showAlert(tr({sun: 'aSun', rain: 'aRain', storm: 'aStorm', frost: 'aFrost', hail: 'aHail'}[E.wthK]), E.wthK === 'sun' ? 'sun' : 'blue') }
+    if (T >= E.wthT) { const n = E.storms; E.cur = {k: E.wthK, end: T + (E.wthK === 'sun' ? Math.min(70, 40 + n * 5) : E.wthK === 'hail' ? Math.min(40, 25 + n * 2) : Math.min(55, 35 + n * 4))} }
   } else if (T >= E.cur.end) {
     if (E.cur.k === 'sun') tiles.forEach(t => t.wet = false);
+    if (E.cur.k === 'frost') tiles.forEach(t => { t.cov = false; t.frz = 0 });
     const k = E.cur.k; E.cur = null; E.storms++; E.tW = 0;
     E.cyc = (E.cyc || 0) + 1; E.wthK = CYC[E.cyc % CYC.length]; E.wthT = T + (E.storms === 1 ? 140 : rnd(110, 160));
   }
@@ -749,9 +769,11 @@ function updChallenge(dt) {
   if (done('horca') && cd.atk <= 0) {
     let best = null, bd = 70;
     for (const w of wolves) if (w.st !== 'dead' && (w.st !== 'flee' || w.hen)) { const d = dist(P.x, P.y, w.x, w.y); if (d < bd) { bd = d; best = w } }
-    if (coon && !coon.caught && dist(P.x, P.y, coon.x, coon.y) < 70 && (!best || dist(P.x, P.y, coon.x, coon.y) < bd)) { catchCoon(); best = null }
+    const bo = boars.find(b => b.st !== 'dead' && b.st !== 'flee' && dist(P.x, P.y, b.x, b.y) < 80);
+    if (bo && (!best || dist(P.x, P.y, bo.x, bo.y) < bd)) { hitBoar(bo); best = null }
+    else if (coon && !coon.caught && dist(P.x, P.y, coon.x, coon.y) < 70 && (!best || dist(P.x, P.y, coon.x, coon.y) < bd)) { catchCoon(); best = null }
     else if (best) {
-      cd.atk = .36; P.swing = .25; P.dir = best.x > P.x ? 1 : -1; best.hp--; best.hit = .18;
+      cd.atk = .36; P.swing = .25; P.dir = best.x > P.x ? 1 : -1; best.hp -= DMG(); best.hit = .18;
       const a = Math.atan2(best.y - P.y, best.x - P.x); best.x += Math.cos(a) * 34; best.y += Math.sin(a) * 34; collide(best, 14);
       snd('hit', 160, .1, 'square', .07, .6);
       if (best.hp <= 0) {
@@ -763,7 +785,7 @@ function updChallenge(dt) {
   }
   for (const w of wolves) updWolf(w, dt);
   wolves = wolves.filter(w => !w.gone);
-  updCrows(dt, T); updStorm(dt); updCoon(dt, T); updTax(dt, T);
+  updCrows(dt, T); updStorm(dt); updCoon(dt, T); updTax(dt, T); updBoars(dt, T); updBugs(dt, T); updHail(dt);
   // hens come back slowly; hearts heal when it is calm
   if (done('gallinero') && S.hens < 3 && (S.henT += dt) > 45) { S.henT = 0; S.hens++; hens.push(...makeHens(1)) }
   if (S.hp < HP_MAX && !wolvesOn() && (S.regT += dt) > 30) { S.regT = 0; S.hp++; float('+1', P.x, P.y - 80, '#ffb3b3'); updHud() }
@@ -857,11 +879,88 @@ function updTax(dt, T) {
     }
   }
 }
+// wild boar: tramples crops and charges at the farmer (dodge sideways, hit it while it is dizzy)
+function updBoars(dt, T) {
+  const E = S.ev;
+  if (!E.bW && T > E.boarT - 6) { E.bW = 1; showAlert(tr('aBoar'), 'red'); snd('grunt', 110, .5, 'sawtooth', .07, .7) }
+  if (T >= E.boarT) {
+    const n = E.boarN >= 4 ? 2 : 1; E.boarN++; E.boarT = T + rnd(180, 240); E.bW = 0;
+    for (let i = 0; i < n; i++) { const left = Math.random() < .5, x = left ? 40 : W - 40, y = rnd(500, 1000); boars.push({x, y, sx: x, sy: y, hp: 5, max: 5, st: 'roam', t: 0, cd: 2, hit: 0, dir: 1, moving: true, age: 0, tgt: null}) }
+  }
+  for (const b of boars) {
+    b.age += dt; b.cd -= dt; b.hit = Math.max(0, b.hit - dt);
+    if (b.st === 'dead') { b.t += dt; if (b.t > .7) b.gone = true; continue }
+    if (b.age > 75 && b.st !== 'flee') b.st = 'flee';
+    if (b.st === 'flee') { moveTo(b, b.sx, b.sy, 170, dt); if (dist(b.x, b.y, b.sx, b.sy) < 8) b.gone = true; continue }
+    // trample whatever it walks over
+    for (const t of tiles) if (fieldOn(t.f) && t.g > .3 && dist(b.x, b.y, t.x, t.y) < 26) { t.g = 0; t.wet = false; t.cov = false; S.trampled = (S.trampled || 0) + 1 }
+    const dp = dist(b.x, b.y, P.x, P.y);
+    if (b.st === 'aim') { b.moving = false; b.t -= dt; b.dir = P.x > b.x ? 1 : -1; if (b.t <= 0) { const a = Math.atan2(P.y - b.y, P.x - b.x); b.vx = Math.cos(a); b.vy = Math.sin(a); b.st = 'charge'; b.t = .75; snd('grunt', 140, .3, 'sawtooth', .06, 1.4) } continue }
+    if (b.st === 'charge') {
+      b.moving = true; b.t -= dt; b.x += b.vx * 430 * dt; b.y += b.vy * 430 * dt; collide(b, 18);
+      if (dp < 34) { hurtPlayer(b, 'boar'); b.st = 'dizzy'; b.t = 1.6 }
+      else if (b.t <= 0) { b.st = 'dizzy'; b.t = 1.2 }
+      continue;
+    }
+    if (b.st === 'dizzy') { b.moving = false; b.t -= dt; if (b.t <= 0) { b.st = 'roam'; b.cd = 2.5 } continue }
+    // roam towards the crops, charge when the farmer comes close
+    if (dp < 170 && b.cd <= 0) { b.st = 'aim'; b.t = .85; continue }
+    if (!b.tgt || dist(b.x, b.y, b.tgt.x, b.tgt.y) < 10) { const ts = tiles.filter(t => fieldOn(t.f)); const t = ts[Math.random() * ts.length | 0]; b.tgt = {x: t.x, y: t.y} }
+    moveTo(b, b.tgt.x, b.tgt.y, 90, dt); collide(b, 18);
+  }
+  boars = boars.filter(b => !b.gone);
+}
+function hitBoar(b) {
+  cd.atk = .36; P.swing = .25; P.dir = b.x > P.x ? 1 : -1; b.hp -= DMG(); b.hit = .18; snd('hit', 130, .12, 'square', .07, .6);
+  const a = Math.atan2(b.y - P.y, b.x - P.x); b.x += Math.cos(a) * 14; b.y += Math.sin(a) * 14; collide(b, 18);
+  if (b.st === 'aim') { b.st = 'dizzy'; b.t = .8 }
+  if (b.hp <= 0) { b.st = 'dead'; b.t = 0; S.kills++; S.money += 15; updHud(); for (let k = 0; k < 3; k++) fly('moneda', b.x, b.y - 20, () => ({x: P.x, y: P.y - 30}), .35 + k * .06) }
+}
+// pests: bugs spread from plant to plant; walking over a plant cleans it, ladybugs clean on their own
+function cleanBug(t, byPlayer) {
+  t.bug = false;
+  if (byPlayer) { snd('bug', 1100, .05, 'square', .03, .5); if (!floats.some(o => o.txt === tr('bugsOff') && o.t < .8)) float(tr('bugsOff'), t.x, t.y - 24, '#d8f5b0') }
+  else fly('mariquita', BUGHOUSE.x, BUGHOUSE.y - 30, {x: t.x, y: t.y - 6}, .6);
+}
+function updBugs(dt, T) {
+  const E = S.ev, on = tiles.filter(t => fieldOn(t.f));
+  if (T >= E.bugT) {
+    E.bugT = T + rnd(150, 210); const n = Math.min(4, 2 + Math.floor(E.bugN / 2)); E.bugN++;
+    for (let i = 0; i < n; i++) { const t = on[Math.random() * on.length | 0]; if (t) t.bug = true }
+    showAlert(tr('aBugs'), ''); E.spreadT = 5;
+  }
+  const bugs = on.filter(t => t.bug);
+  if (!bugs.length) return;
+  if ((E.spreadT -= dt) <= 0) {
+    E.spreadT = 5;
+    for (const t of bugs) { const nb = on.filter(o => o.f === t.f && !o.bug && Math.abs(dist(o.x, o.y, t.x, t.y) - TS) < 2); if (nb.length) nb[Math.random() * nb.length | 0].bug = true }
+  }
+  if (done('mariquitas') && (E.ladyT -= dt) <= 0) { E.ladyT = 2.5; cleanBug(bugs[Math.random() * bugs.length | 0], false) }
+}
+// hail: shadows mark where stones will land; they ruin crops (unless greenhouse) and hurt the farmer
+function updHail(dt) {
+  if (hailing() && (S.ev.hailT -= dt) <= 0) {
+    S.ev.hailT = .32;
+    const r = Math.random(), on = tiles.filter(t => fieldOn(t.f));
+    const p = r < .3 ? {x: P.x + rnd(-70, 70), y: P.y + rnd(-60, 60)} : r < .8 && on.length ? (t => ({x: t.x + rnd(-10, 10), y: t.y + rnd(-10, 10)}))(on[Math.random() * on.length | 0]) : {x: rnd(150, W - 150), y: rnd(250, H - 100)};
+    hail.push({x: p.x, y: p.y, t: 1.1});
+  }
+  for (const h of hail) {
+    h.t -= dt;
+    if (h.t <= 0 && !h.hit) {
+      h.hit = true; h.t = 0; h.fx = .3; snd('hail', 1400, .04, 'square', .02, .5);
+      if (dist(h.x, h.y, P.x, P.y) < 22) hurtPlayer(null, 'hail');
+      if (!done('invernadero')) for (const t of tiles) if (fieldOn(t.f) && t.g > .05 && dist(h.x, h.y, t.x, t.y) < 26) { t.g = 0; t.wet = false; t.cov = false; S.hailed = (S.hailed || 0) + 1 }
+    }
+    if (h.hit) h.fx -= dt;
+  }
+  hail = hail.filter(h => !h.hit || h.fx > 0);
+}
 function die() {
   S.dead = true; playing = false; joy = null; for (const k in keys) keys[k] = false;
   try { localStorage.removeItem(KEY()) } catch (e) {}
   const ul = document.getElementById('dstats'); ul.textContent = '';
-  document.querySelector('#dead [data-t=deadText]').textContent = tr(S.cause === 'tax' ? 'deadTax' : 'deadWolf');
+  document.querySelector('#dead [data-t=deadText]').textContent = tr({tax: 'deadTax', boar: 'deadBoar', hail: 'deadHail'}[S.cause] || 'deadWolf');
   rowsTo(ul, [[tr('stSurv'), fmtT(S.ct)], [tr('stEarned'), S.earned || 0], [tr('stWolves'), S.kills], [tr('stStorms'), S.ev.storms], [tr('stTax'), S.taxPaid]]);
   setTimeout(() => { document.body.classList.add('inmenu'); document.getElementById('dead').hidden = false }, 900);
 }
@@ -878,13 +977,17 @@ function updGoal() {
   let g;
   const ev = CH() && S.ev.cur, left = ev ? Math.max(0, Math.ceil(ev.end - S.ct)) : 0;
   const near = w => ({x: w.x, y: w.y});
-  if (CH() && wolvesOn()) { const w = wolves.filter(w => w.st !== 'dead' && w.st !== 'flee').sort((a, b) => dist(P.x, P.y, a.x, a.y) - dist(P.x, P.y, b.x, b.y))[0]; const hp = pads().find(p => p.id === 'horca'); g = done('horca') ? {t: tr('gWolves'), ...near(w)} : {t: tr('gWolvesNo'), x: hp.x, y: hp.y} }
+  if (CH() && boars.some(b => b.st !== 'dead' && b.st !== 'flee') && !wolves.some(w => w.st !== 'dead' && w.st !== 'flee')) { const b = boars.filter(b => b.st !== 'dead' && b.st !== 'flee').sort((a, c) => dist(P.x, P.y, a.x, a.y) - dist(P.x, P.y, c.x, c.y))[0]; g = {t: tr('gBoar'), x: b.x, y: b.y} }
+  else if (CH() && wolvesOn()) { const w = wolves.filter(w => w.st !== 'dead' && w.st !== 'flee').sort((a, b) => dist(P.x, P.y, a.x, a.y) - dist(P.x, P.y, b.x, b.y))[0]; const hp = pads().find(p => p.id === 'horca'); g = done('horca') ? {t: tr('gWolves'), ...near(w)} : {t: tr('gWolvesNo'), x: hp.x, y: hp.y} }
   else if (CH() && Object.keys(S.fire).length) { const k = Object.keys(S.fire).sort((a, b) => dist(P.x, P.y, BUILD[a].x, BUILD[a].y) - dist(P.x, P.y, BUILD[b].x, BUILD[b].y))[0]; g = done('pozo') && S.water <= 0 ? {t: tr('gFireW'), ...WELL} : {t: tr('gFire')(tr('bld')[k]), x: BUILD[k].x, y: BUILD[k].y} }
   else if (CH() && coon && !coon.caught && coon.st !== 'run' || CH() && coon && coon.st === 'run' && coon.bag) g = {t: tr('gCoon'), x: coon.x, y: coon.y};
   else if (CH() && taxman && taxman.st === 'in' && !taxman.wp.length && S.money < taxman.amt) g = {t: tr('gTax')(taxman.amt, Math.ceil(taxman.t)), ...(S.coins ? CS : {})};
   else if (drought() && done('pozo') && S.water <= 0 && tiles.some(t => fieldOn(t.f) && t.g < 1 && !t.wet)) g = {t: tr('gWater'), ...WELL};
   else if (drought()) { const t = done('pozo') && tiles.filter(t => fieldOn(t.f) && t.g < 1 && !t.wet).sort((a, b) => dist(P.x, P.y, a.x, a.y) - dist(P.x, P.y, b.x, b.y))[0]; g = done('pozo') ? {t: tr('gSun')(left), ...(t ? {x: t.x, y: t.y} : {})} : {t: tr('gSunNo')(left)} }
   else if (raining()) { const r = nearestRipe(P.x, P.y, ['trigo', 'zanahoria']); g = {t: tr('gRain')(left), ...(r && S.stack.length < cap ? {x: r.x, y: r.y} : S.stack.length ? DZ : {})} }
+  else if (hailing()) g = {t: tr('gHail')(left)};
+  else if (frosty() && tiles.some(t => fieldOn(t.f) && t.g < 1 && !t.cov && !t.bug)) { const t = tiles.filter(t => fieldOn(t.f) && t.g < 1 && !t.cov && !t.bug).sort((a, b) => dist(P.x, P.y, a.x, a.y) - dist(P.x, P.y, b.x, b.y))[0]; g = {t: tr('gFrost')(left), x: t.x, y: t.y} }
+  else if (CH() && tiles.some(t => fieldOn(t.f) && t.bug)) { const t = tiles.filter(t => fieldOn(t.f) && t.bug).sort((a, b) => dist(P.x, P.y, a.x, a.y) - dist(P.x, P.y, b.x, b.y))[0]; g = {t: tr('gBugs'), x: t.x, y: t.y} }
   else if (CH() && crows.some(c => c.st === 'eat')) { const c = crows.filter(c => c.st === 'eat').sort((a, b) => dist(P.x, P.y, a.x, a.y) - dist(P.x, P.y, b.x, b.y))[0]; g = {t: tr('gCrows'), x: c.x, y: c.y} }
   else if (!done('ayudante')) {
     const r = nearestRipe(P.x, P.y, products().filter(p => p !== 'huevo'));
@@ -979,6 +1082,16 @@ function drawItem(t, x, y, s = 1) {
     ctx.strokeStyle = '#8f99a6'; ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.beginPath();
     ctx.moveTo(-6, -5); ctx.lineTo(6, -5); for (const x of [-6, 0, 6]) { ctx.moveTo(x, -5); ctx.lineTo(x, -15) } ctx.stroke(); ctx.lineCap = 'butt';
     ctx.restore();
+  } else if (t === 'mariquita') {
+    ctx.fillStyle = '#222'; circ(0, -7, 4); ctx.fillStyle = '#e5484d'; ell(0, 1, 8, 9); ctx.fillStyle = '#222'; ctx.fillRect(-.6, -7, 1.2, 17); circ(-4, -1, 1.8); circ(4, 2, 1.8); circ(-3, 5, 1.5); circ(4, -3, 1.4);
+  } else if (t === 'horcaHierro') {
+    ctx.save(); ctx.rotate(.5); ctx.fillStyle = '#6b4226'; rr(-1.8, -4, 3.6, 18, 1.5);
+    ctx.strokeStyle = '#4a5260'; ctx.lineWidth = 3.2; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(-7, -5); ctx.lineTo(7, -5); for (const x of [-7, 0, 7]) { ctx.moveTo(x, -5); ctx.lineTo(x, -16) } ctx.stroke(); ctx.lineCap = 'butt'; ctx.restore();
+    ctx.fillStyle = '#f5bd2e'; tri(8, -14, 14, -14, 11, -20); tri(8, -16, 14, -16, 11, -10);
+  } else if (t === 'invernadero') {
+    ctx.fillStyle = 'rgba(170,220,255,.85)'; ctx.beginPath(); ctx.moveTo(-13, 10); ctx.lineTo(-13, -2); ctx.quadraticCurveTo(0, -18, 13, -2); ctx.lineTo(13, 10); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.8; ctx.stroke(); ctx.beginPath(); ctx.moveTo(0, -10); ctx.lineTo(0, 10); ctx.moveTo(-13, 3); ctx.lineTo(13, 3); ctx.stroke();
+    ctx.fillStyle = '#48a548'; ell(-6, 8, 3, 2); ell(6, 8, 3, 2);
   } else if (t === 'gota') {
     ctx.fillStyle = '#5bb4f0'; ctx.beginPath(); ctx.moveTo(0, -7); ctx.quadraticCurveTo(6, 1, 0, 5); ctx.quadraticCurveTo(-6, 1, 0, -7); ctx.fill();
   } else if (t === 'espantapajaros') {
@@ -1175,6 +1288,44 @@ function drawFire(k) {
   }
   ctx.fillStyle = 'rgba(59,42,26,.8)'; rr(x - 26, y + 8, 52, 7, 3.5); ctx.fillStyle = '#e0662e'; rr(x - 25, y + 9, 50 * n / 10, 5, 2.5);
 }
+function drawBoar(b) {
+  const x = b.x, y = b.y, d = b.dir, st = b.moving ? Math.sin(time * (b.st === 'charge' ? 30 : 14) + x) * 3 : 0;
+  if (b.st === 'dead') { const k = b.t / .7; ctx.globalAlpha = 1 - k; ctx.fillStyle = '#e8e4dc'; for (let i = 0; i < 7; i++) circ(x + Math.cos(i) * 22 * k, y - 16 - Math.sin(i * 2) * 12 * k, 11 - 5 * k); ctx.globalAlpha = 1; return }
+  ctx.fillStyle = 'rgba(0,0,0,.2)'; ell(x, y, 26, 7);
+  const body = b.hit > 0 ? '#fff' : '#6e4a33', dark = b.hit > 0 ? '#fff' : '#4d3222';
+  ctx.fillStyle = dark; rr(x - 17, y - 11 + st, 6, 11, 2); rr(x - 7, y - 11 - st, 6, 11, 2); rr(x + 4, y - 11 + st, 6, 11, 2); rr(x + 13, y - 11 - st, 6, 11, 2);
+  ctx.fillStyle = body; ell(x, y - 21, 24, 14);
+  ctx.fillStyle = dark; for (let i = -2; i <= 2; i++) tri(x + i * 7 - 4, y - 32, x + i * 7 + 4, y - 32, x + i * 7, y - 40);
+  const hx = x + d * 22, hy = y - 21;
+  ctx.fillStyle = body; ell(hx, hy, 12, 10); tri(hx - d * 4, hy - 8, hx - d * 10, hy - 18, hx + d * 2, hy - 9);
+  ctx.fillStyle = '#c98f86'; ell(hx + d * 11, hy + 3, 5, 5.5); ctx.fillStyle = '#4d3222'; circ(hx + d * 10, hy + 2, 1.2); circ(hx + d * 12.5, hy + 4, 1.2);
+  ctx.fillStyle = '#fffaf0'; tri(hx + d * 6, hy + 5, hx + d * 9, hy + 5, hx + d * 4, hy - 4);
+  ctx.fillStyle = b.st === 'aim' || b.st === 'charge' ? '#e5484d' : '#111'; circ(hx + d * 3, hy - 3, 2);
+  if (b.st === 'aim') label('!', x + d * 20, y - 60, 15, '#d9534f');
+  if (b.st === 'dizzy') { ctx.fillStyle = '#f5bd2e'; for (let i = 0; i < 3; i++) { const a = time * 6 + i * 2.1; circ(hx + Math.cos(a) * 12, hy - 22 + Math.sin(a) * 4, 2.5) } }
+  if (b.hp < b.max) { ctx.fillStyle = 'rgba(59,42,26,.8)'; rr(x - 18, y - 54, 36, 6, 3); ctx.fillStyle = '#e5484d'; rr(x - 17, y - 53, 34 * b.hp / b.max, 4, 2) }
+}
+function drawBugHouse() {
+  const x = BUGHOUSE.x, y = BUGHOUSE.y;
+  ctx.fillStyle = 'rgba(0,0,0,.15)'; ell(x, y, 16, 5);
+  ctx.fillStyle = '#7a4b2a'; rr(x - 2, y - 26, 4, 26, 1);
+  ctx.fillStyle = '#d9534f'; rr(x - 13, y - 46, 26, 22, 4); ctx.fillStyle = '#8f3a28'; tri(x - 17, y - 44, x + 17, y - 44, x, y - 60);
+  ctx.fillStyle = '#3b2a1a'; circ(x, y - 35, 4);
+  for (let i = 0; i < 2; i++) drawItem('mariquita', x + Math.cos(time * 2 + i * 3) * 22, y - 50 + Math.sin(time * 3 + i) * 8, .45);
+}
+function drawGreenhouse() {
+  for (const f of FIELDS) if (fieldOn(f)) {
+    ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(f.cx - 86, f.cy - 86, 172, 168, 16); ctx.stroke();
+    ctx.fillStyle = 'rgba(190,230,255,.12)'; rr(f.cx - 86, f.cy - 86, 172, 168, 16);
+    ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(f.cx, f.cy - 86); ctx.lineTo(f.cx, f.cy + 82); ctx.moveTo(f.cx - 86, f.cy); ctx.lineTo(f.cx + 86, f.cy); ctx.stroke();
+  }
+}
+function drawHail(h) {
+  if (h.hit) { ctx.fillStyle = 'rgba(235,245,255,' + h.fx * 3 + ')'; for (let i = 0; i < 5; i++) circ(h.x + Math.cos(i * 1.3) * (1 - h.fx / .3) * 18, h.y - 4 + Math.sin(i * 1.3) * 6, 3); return }
+  const k = 1 - h.t / 1.1;
+  ctx.fillStyle = 'rgba(20,30,60,' + (.12 + k * .3) + ')'; ell(h.x, h.y, 8 + k * 12, 4 + k * 5);
+  ctx.fillStyle = '#eef6ff'; ctx.strokeStyle = '#9fb7cf'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(h.x, h.y - h.t * 320, 7, 0, 7); ctx.fill(); ctx.stroke();
+}
 function drawWell() {
   const x = WELL.x, y = WELL.y;
   ctx.fillStyle = 'rgba(0,0,0,.16)'; ell(x, y + 10, 30, 8);
@@ -1352,6 +1503,9 @@ function drawCrops() {
       ctx.fillStyle = '#48a548'; ell(t.x - 5 * s + sw * .5, t.y - 6 * s, 3 * s, 8 * s); ell(t.x + 5 * s + sw * .5, t.y - 6 * s, 3 * s, 8 * s); ell(t.x + sw * .5, t.y - 9 * s, 3.2 * s, 10 * s);
       if (g >= 1) { ctx.fillStyle = '#f07f2a'; ell(t.x, t.y + 3, 7, 4.5) }
     }
+    if (CH() && t.cov && frosty()) { ctx.fillStyle = '#c98f5a'; rr(t.x - 18, t.y - 16, 36, 26, 6); ctx.fillStyle = '#e8b27a'; for (let i = 0; i < 3; i++) rr(t.x - 18, t.y - 12 + i * 8, 36, 3, 1.5) }
+    if (CH() && t.frz > 0 && frosty() && !t.cov) { ctx.fillStyle = 'rgba(220,240,255,' + Math.min(.8, t.frz / 15) + ')'; rr(t.x - 20, t.y - 18, 40, 32, 8) }
+    if (CH() && t.bug) { ctx.fillStyle = 'rgba(150,160,60,.35)'; circ(t.x, t.y - 4, 16); ctx.fillStyle = '#2b2b1f'; for (let i = 0; i < 5; i++) { const a = time * 3 + i * 1.3 + t.x; circ(t.x + Math.cos(a) * (6 + i * 2), t.y - 6 + Math.sin(a * 1.4) * 8, 1.9) } }
     if (t.rot > 0 && g >= 1) { ctx.fillStyle = 'rgba(110,80,40,' + Math.min(.6, t.rot / 8 * .7) + ')'; circ(t.x, t.y - 4, 14) }
   }
   // flood water over the fields
@@ -1424,7 +1578,7 @@ function render() {
   ctx.fillStyle = '#5e9e44'; ctx.fillRect(0, 0, cw, ch);
   const k = dpr * scale;
   ctx.setTransform(k, 0, 0, k, -cam.x * k, -cam.y * k);
-  drawGround(); drawCrops();
+  drawGround(); drawCrops(); if (CH() && done('invernadero')) drawGreenhouse();
 
   const L = [];
   for (const t of TREES) L.push([t[1], () => drawTree(t[0], t[1], t[2])]);
@@ -1438,6 +1592,9 @@ function render() {
   if (done('pozo')) L.push([WELL.y + 8, drawWell]);
   for (const w of wolves) L.push([w.y, () => drawWolf(w)]);
   for (const c of crows) L.push([c.y, () => drawCrow(c)]);
+  for (const b of boars) L.push([b.y, () => drawBoar(b)]);
+  for (const h of hail) L.push([h.y + 30, () => drawHail(h)]);
+  if (done('mariquitas')) L.push([BUGHOUSE.y, drawBugHouse]);
   if (coon) L.push([coon.y, () => drawCoon(coon)]);
   if (taxman) L.push([taxman.y, () => drawTaxman(taxman)]);
   if (done('espantapajaros')) L.push([SCARE.y, drawScarecrow]);
@@ -1474,6 +1631,8 @@ function render() {
       if (raining()) { ctx.strokeStyle = 'rgba(200,225,255,.55)'; ctx.lineWidth = 1.5; ctx.beginPath(); for (let i = 0; i < 90; i++) { const x = ((i * 137.5 + time * 60) % (cw + 60)) - 30, y = ((i * 89.3 + time * 520) % (ch + 40)) - 20; ctx.moveTo(x, y); ctx.lineTo(x - 5, y + 16) } ctx.stroke() }
     }
     if (storming()) { ctx.fillStyle = 'rgba(20,25,50,.18)'; ctx.fillRect(0, 0, cw, ch) }
+    if (CH() && S.ev.cur && S.ev.cur.k === 'frost') { ctx.fillStyle = 'rgba(200,230,255,.22)'; ctx.fillRect(0, 0, cw, ch); ctx.fillStyle = 'rgba(255,255,255,.85)'; for (let i = 0; i < 60; i++) { const x = ((i * 131.7 + Math.sin(time + i) * 30 + time * 20) % (cw + 40)) - 20, y = ((i * 77.3 + time * 60) % (ch + 20)) - 10; circ(x, y, 2 + (i % 3)) } }
+    if (hailing()) { ctx.fillStyle = 'rgba(90,100,125,.2)'; ctx.fillRect(0, 0, cw, ch) }
     if (P.hurt > 0) { ctx.fillStyle = 'rgba(220,40,40,' + P.hurt * .6 + ')'; ctx.fillRect(0, 0, cw, ch) }
     if (bolt) {
       ctx.fillStyle = 'rgba(255,255,240,' + bolt.t * 1.4 + ')'; ctx.fillRect(0, 0, cw, ch);
