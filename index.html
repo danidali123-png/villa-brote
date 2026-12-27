@@ -133,6 +133,7 @@ const UPS = [
   {k: 'velocidad', icon: 'botas', x: 340, y: 250, prices: [200, 450, 800]},
   {k: 'puesto', icon: 'puesto', x: 200, y: 390, prices: [300, 600, 1000]},
   {k: 'cultivos', icon: 'cultivo', x: 340, y: 390, prices: [350, 700, 1200]},
+  {k: 'ayudantes', icon: 'gorra', x: 200, y: 520, prices: [300, 600], ch: true},
 ];
 const PRICE = {trigo: 3, zanahoria: 5, huevo: 8, leche: 10, queso: 22};
 const GROW = {trigo: 5, zanahoria: 8};
@@ -178,6 +179,10 @@ const BUILD = {puesto: {x: 600, y: 335, r: 130}, gallinero: {x: 800, y: 745, r: 
 // weather is random: storms from 12:00, frost from 15:00, hail from 20:00, never the same twice in a row
 const nextWeather = (T, prev) => { const p = ['sun', 'rain', ...(T > 720 ? ['storm'] : []), ...(T > 900 ? ['frost'] : []), ...(T > 1200 ? ['hail'] : [])].filter(k => k !== prev); return p[Math.random() * p.length | 0] };
 const DMG = () => done('horcaHierro') ? 2 : 1;
+// bosses: fixed events at 20:00 (alpha wolf), 35:00 (stormy night) and 50:00 (bear)
+const BOSS_T = [1200, 2100, 3000];
+// food eaten at the stand to heal: [product, hearts]
+const FOOD = [['queso', 2], ['huevo', 1], ['leche', 1], ['zanahoria', 1]];
 const pads = () => mode === 'chal' ? CH_PADS : PADS;
 const CH = () => mode === 'chal';
 const SPECIES = [
@@ -221,7 +226,11 @@ const TXT = {
     aTax: n => 'El recaudador del alcalde viene a cobrar ' + n, gTax: (n, s) => 'Recaudador: ten ' + n + ' monedas (' + s + ')', taxPaid: n => '-' + n + ' impuesto', taxNo: '¡No tenías para pagar!',
     deadWolf: 'Los lobos han podido contigo. ¡Inténtalo otra vez!', deadTax: 'Las deudas con el alcalde te han hundido. ¡Inténtalo otra vez!', stTax: 'Impuestos pagados',
     pad_mariquitas: 'Mariquitas', pad_horcaHierro: 'Horca de hierro', pad_invernadero: 'Invernadero',
-    aBoar: '¡Un jabalí ha entrado en la granja!', gBoar: '¡Jabalí! Esquiva su embestida y golpéalo', deadBoar: 'El jabalí te ha arrollado. ¡Inténtalo otra vez!',
+    aBoar: '¡Un jabalí ha entrado en la granja!', gBoar: '¡Jabalí! Esquiva su embestida y golpéalo', deadBoar: 'El jabalí te ha arrollado. ¡Inténtalo otra vez!', deadBear: 'El oso te ha derribado. ¡Inténtalo otra vez!',
+    up_ayudantes: 'Ayudantes', yum: n => '¡Ñam! +' + n, gEat: 'Pasa por el puesto para comer y curarte', gEatNo: 'Sin comida en el puesto: vende zanahorias, huevos o queso para curarte',
+    aAlpha: '¡Aullidos en el bosque… viene el lobo alfa!', gAlpha: '¡Lobo alfa! Apártate cuando se agache y golpéalo', alphaWin: '¡Has vencido al lobo alfa! +100',
+    aNight: '¡Cae la noche de tormenta! Aguanta hasta el amanecer', gNight: s => 'Noche de tormenta: aguanta (' + s + ')', nightWin: '¡Amanece! Has sobrevivido a la noche +150',
+    aBear: '¡Un oso ha bajado de la montaña!', gBear: '¡Oso! Golpéalo antes de que destroce la granja', bearWin: '¡Has echado al oso! +250', bearGone: 'El oso vuelve a la montaña', bearSmash: b => '¡El oso destroza ' + b + ' y empieza a arder!',
     aBugs: '¡Plaga de bichos en los cultivos!', gBugs: '¡Plaga! Pasa por encima de las plantas con bichos', bugsOff: '¡Fuera bichos!',
     aFrost: 'Se acerca una helada: tapa los cultivos que crecen', gFrost: s => 'Helada: pasa por encima para tapar las plantas (' + s + ')', frozen: '¡Helado!',
     aHail: 'Se acerca granizo: esquiva las sombras', gHail: s => 'Granizo: esquiva las sombras que caen (' + s + ')', deadHail: 'El granizo te ha dejado fuera de combate. ¡Inténtalo otra vez!', ironUp: '¡Horca de hierro: doble daño!',
@@ -261,7 +270,11 @@ const TXT = {
     aTax: n => 'The mayor’s tax collector wants ' + n, gTax: (n, s) => 'Tax collector: have ' + n + ' coins (' + s + ')', taxPaid: n => '-' + n + ' tax', taxNo: 'You could not pay!',
     deadWolf: 'The wolves got the better of you. Try again!', deadTax: 'Your debts with the mayor sank you. Try again!', stTax: 'Taxes paid',
     pad_mariquitas: 'Ladybugs', pad_horcaHierro: 'Iron pitchfork', pad_invernadero: 'Greenhouse',
-    aBoar: 'A wild boar got into the farm!', gBoar: 'Boar! Dodge its charge and hit it', deadBoar: 'The boar ran you over. Try again!',
+    aBoar: 'A wild boar got into the farm!', gBoar: 'Boar! Dodge its charge and hit it', deadBoar: 'The boar ran you over. Try again!', deadBear: 'The bear knocked you down. Try again!',
+    up_ayudantes: 'Helpers', yum: n => 'Yum! +' + n, gEat: 'Visit the stand to eat and heal', gEatNo: 'No food at the stand: sell carrots, eggs or cheese to heal',
+    aAlpha: 'Howls in the woods… the alpha wolf is coming!', gAlpha: 'Alpha wolf! Step away when it crouches and hit it', alphaWin: 'You beat the alpha wolf! +100',
+    aNight: 'A stormy night falls! Hold on until dawn', gNight: s => 'Stormy night: hold on (' + s + ')', nightWin: 'Dawn! You survived the night +150',
+    aBear: 'A bear came down from the mountain!', gBear: 'Bear! Hit it before it wrecks the farm', bearWin: 'You drove the bear away! +250', bearGone: 'The bear goes back to the mountain', bearSmash: b => 'The bear wrecks ' + b + ' and it catches fire!',
     aBugs: 'Bugs are spreading through the crops!', gBugs: 'Pests! Walk over the plants with bugs', bugsOff: 'Bugs gone!',
     aFrost: 'Frost is coming: cover your growing crops', gFrost: s => 'Frost: walk over plants to cover them (' + s + ')', frozen: 'Frozen!',
     aHail: 'Hail is coming: dodge the shadows', gHail: s => 'Hail: dodge the falling shadows (' + s + ')', deadHail: 'The hail knocked you out. Try again!', ironUp: 'Iron pitchfork: double damage!',
@@ -285,7 +298,7 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 
 // ---------- state ----------
 let S, P, tiles = [], cust = [], queue = [], helpers = [], hens = [], cows = [], dairyT = 0, riders = [], rqueue = [], horses = [], rspawnT = 3;
-let flyers = [], floats = [], confetti = [], wolves = [], crows = [], coon = null, taxman = null, bolt = null, boars = [], hail = [];
+let flyers = [], floats = [], confetti = [], wolves = [], crows = [], coon = null, taxman = null, bolt = null, boars = [], hail = [], bear = null;
 let mode = 'normal', spawnT = 1, padT = 0, padLock = false, cd = {h: 0, d: 0, c: 0, p: 0, e: 0, m: 0, q: 0, k: 0, cash: 0, f: 0, hc: 0, atk: 0, w: 0, ext: 0}, time = 0, saveT = 0, playing = false;
 const fresh = () => ({money: 0, coins: 0, done: [], paid: {}, shelf: {trigo: 0, zanahoria: 0, huevo: 0, leche: 0, queso: 0}, stack: [], px: 600, py: 520, tray: 0, fin: false, milk: 0, dIn: 0, dOut: 0, made: 0, milked: 0, taken: 0, lv: {}, hay: 0, hcoins: 0, rides: 0, playT: 0, endT: 0, earned: 0, served: 0, sold: {},
   hp: HP_MAX, ct: 0, regT: 0, water: 0, hens: 3, henT: 0, flood: 0, kills: 0, rotten: 0, ev: {wolfT: 180, wave: 0, wthT: rnd(270, 420), wthK: Math.random() < .5 ? 'sun' : 'rain', cur: null, storms: 0, crowT: rnd(240, 600), crowN: 0, coonT: rnd(300, 660), taxT: 600, taxN: 0, boltT: 8, boarT: rnd(540, 900), boarN: 0, bugT: rnd(360, 720), bugN: 0, spreadT: 5, ladyT: 2.5, hailT: 0}, fire: {}, taxPaid: 0, cause: ''});
@@ -293,7 +306,10 @@ const done = id => S.done.includes(id);
 const drought = () => CH() && S.ev.cur && S.ev.cur.k === 'sun', raining = () => CH() && S.ev.cur && (S.ev.cur.k === 'rain' || S.ev.cur.k === 'storm'), storming = () => CH() && S.ev.cur && S.ev.cur.k === 'storm';
 const frosty = () => CH() && S.ev.cur && S.ev.cur.k === 'frost' && !done('invernadero'), hailing = () => CH() && S.ev.cur && S.ev.cur.k === 'hail';
 const burning = k => CH() && S.fire && S.fire[k] > 0;
-const wolvesOn = () => wolves.some(w => w.st !== 'dead' && w.st !== 'flee') || boars.some(b => b.st !== 'dead' && b.st !== 'flee');
+const bearOn = () => !!bear && bear.st !== 'dead' && bear.st !== 'flee';
+const wolfHp = () => S.ct > 1500 ? 5 : S.ev.wave >= 8 ? 3 : 2;
+const bossBusy = T => { const nb = BOSS_T[S.ev.boss || 0]; return !!S.ev.night || !!bear || wolves.some(w => w.alpha && w.st !== 'dead') || (nb !== undefined && nb - T < 40) };
+const wolvesOn = () => bearOn() || wolves.some(w => w.st !== 'dead' && w.st !== 'flee') || boars.some(b => b.st !== 'dead' && b.st !== 'flee');
 const lv = k => (S.lv && S.lv[k]) || 0;
 const capacity = () => done('mochila') ? 16 + 4 * lv('mochila') : 8;
 const speed = () => done('botas') ? 300 + 20 * lv('velocidad') : 215;
@@ -301,7 +317,7 @@ const shelfMax = () => 20 + 10 * lv('puesto');
 const growMul = () => 1 - .15 * lv('cultivos');
 function upgradePads() {
   if (!done('botas')) return [];
-  return UPS.map(u => { const l = lv(u.k); return l >= u.prices.length ? {...u, max: true, level: l + 1} : {...u, up: true, id: 'up_' + u.k + '_' + (l + 1), price: u.prices[l], level: l + 2} });
+  return UPS.filter(u => !u.ch || (CH() && done('ayudante'))).map(u => { const l = lv(u.k); return l >= u.prices.length ? {...u, max: true, level: l + 1} : {...u, up: true, id: 'up_' + u.k + '_' + (l + 1), price: u.prices[l], level: l + 2} });
 }
 const products = () => ['trigo', ...(done('zanahoria') ? ['zanahoria'] : []), ...(done('gallinero') ? ['huevo'] : []), ...(done('vacas') ? ['leche'] : []), ...(done('queseria') ? ['queso'] : [])];
 const fieldOn = f => !f.req || done(f.req);
@@ -320,7 +336,7 @@ function start(d) {
   P = {x: S.px, y: S.py, dir: 1, moving: false, pend: 0};
   tiles = [];
   FIELDS.forEach(f => { for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) tiles.push({f, x: f.cx + (i - 1) * TS, y: f.cy + (j - 1) * TS, g: 1, wet: false, rot: 0}) });
-  cust = []; queue = []; flyers = []; floats = []; confetti = []; wolves = []; crows = []; coon = null; taxman = null; bolt = null; boars = []; hail = [];
+  cust = []; queue = []; flyers = []; floats = []; confetti = []; wolves = []; crows = []; coon = null; taxman = null; bolt = null; boars = []; hail = []; bear = null;
   S.fire = S.fire || {};
   helpers = Object.keys(HELPERS).filter(done).map(makeHelper);
   hens = done('gallinero') ? makeHens(CH() ? S.hens : 3) : [];
@@ -677,6 +693,20 @@ function updHelper(h, dt) {
   const k = h.kind; h.cd -= dt;
   if (h.st !== 'deliver') {
     if (h.carry.length >= 6) { h.st = 'deliver'; return }
+    if (CH()) {
+      const L2 = lv('ayudantes'), mine = tiles.filter(t => fieldOn(t.f) && t.f.type === k), near = arr => arr.sort((a, b) => dist(h.x, h.y, a.x, a.y) - dist(h.x, h.y, b.x, b.y))[0];
+      const bug = near(mine.filter(t => t.bug)), ripe = nearestRipe(h.x, h.y, [k]);
+      const job = L2 >= 1 && bug ? ['bug', bug] : L2 >= 1 && frosty() && near(mine.filter(t => t.g < 1 && !t.cov && !t.bug)) ? ['cov', near(mine.filter(t => t.g < 1 && !t.cov && !t.bug))]
+        : L2 >= 2 && drought() && near(mine.filter(t => t.g < 1 && !t.wet && !t.bug)) ? ['wet', near(mine.filter(t => t.g < 1 && !t.wet && !t.bug))] : !ripe && bug ? ['bug', bug] : null;
+      if (job) {
+        const [w, t] = job; moveTo(h, t.x, t.y + 4, 140, dt);
+        if (dist(h.x, h.y, t.x, t.y + 4) < 16) {
+          if (w === 'bug') { if ((h.cl = (h.cl || 0) + dt) > (L2 >= 1 ? .3 : 1)) { h.cl = 0; cleanBug(t, false, h) } }
+          else if (w === 'cov') { t.cov = true; t.frz = 0 } else { t.wet = true; t.splash = .4 }
+        }
+        return;
+      }
+    }
     const t = nearestRipe(h.x, h.y, [k]);
     if (!t) { if (h.carry.length) h.st = 'deliver'; else moveTo(h, h.home.x, h.home.y, 90, dt); return }
     moveTo(h, t.x, t.y + 4, 140, dt);
@@ -720,11 +750,12 @@ const alertEl = document.getElementById('alert');
 function showAlert(txt, cls) { alertEl.textContent = txt; alertEl.className = cls; alertEl.hidden = false; clearTimeout(alertT); alertT = setTimeout(() => alertEl.hidden = true, 3500) }
 function howl() { if (!ac || muted) return; snd('howl', 300, .9, 'sine', .06, 2.2); setTimeout(() => snd('howl2', 340, .8, 'sine', .05, 1.9), 500) }
 function spawnWolves(n, hp) {
+  const base = Math.random() * 6.28;
   for (let i = 0; i < n; i++) {
     const side = Math.random() * 3 | 0;
     const x = side === 0 ? 40 : side === 1 ? W - 40 : rnd(120, W - 120), y = side === 2 ? H - 40 : rnd(400, 1000);
     const coop = done('gallinero') && S.hens > 0 && Math.random() < .35;
-    wolves.push({x, y, sx: x, sy: y, hp, max: hp, st: coop ? 'coop' : 'hunt', t: 0, cd: rnd(.5, 1.5), hit: 0, dir: 1, moving: true, age: 0, hen: false});
+    wolves.push({x, y, sx: x, sy: y, hp, max: hp, st: coop ? 'coop' : 'hunt', t: 0, cd: rnd(.5, 1.5), hit: 0, dir: 1, moving: true, age: 0, hen: false, sp: S.ev.wave >= 3 && Math.random() < .3 ? 195 : 150, ang: base + i / n * 6.28, black: hp >= 5});
   }
 }
 function hurtPlayer(w, cause = 'wolf') {
@@ -737,7 +768,7 @@ function hurtPlayer(w, cause = 'wolf') {
 function updWolf(w, dt) {
   w.age += dt; w.hit = Math.max(0, w.hit - dt); w.cd -= dt;
   if (w.st === 'dead') { w.t += dt; if (w.t > .6) w.gone = true; return }
-  if (w.age > 70 && w.st !== 'flee') w.st = 'flee';
+  if (w.age > (w.alpha ? 150 : 70) && w.st !== 'flee') w.st = 'flee';
   if (w.st === 'flee') { moveTo(w, w.sx, w.sy, 190, dt); if (dist(w.x, w.y, w.sx, w.sy) < 8) { w.gone = true; if (w.hen) float(tr('henLost'), w.x, w.y - 50, '#ffb3b3') } return }
   if (w.st === 'back') { w.t -= dt; const a = Math.atan2(w.y - P.y, w.x - P.x); w.x += Math.cos(a) * 120 * dt; w.y += Math.sin(a) * 120 * dt; collide(w, 14); if (w.t <= 0) w.st = 'hunt'; return }
   if (w.st === 'coop') {
@@ -750,10 +781,12 @@ function updWolf(w, dt) {
     return;
   }
   // crouch before biting: a hit during the crouch stops the bite
-  if (w.st === 'lunge') { w.moving = false; w.t -= dt; if (w.t <= 0) { const a = Math.atan2(P.y - w.y, P.x - w.x); w.x += Math.cos(a) * 22; w.y += Math.sin(a) * 22; if (dist(w.x, w.y, P.x, P.y) < 42) hurtPlayer(w); w.cd = 1.4; w.st = 'back'; w.t = .7 } return }
-  // hunt the farmer
-  moveTo(w, P.x, P.y, 150, dt); collide(w, 14);
-  if (dist(w.x, w.y, P.x, P.y) < 44 && w.cd <= 0) { w.st = 'lunge'; w.t = .45 }
+  if (w.st === 'lunge') { w.moving = false; w.t -= dt; if (w.t <= 0) { const a = Math.atan2(P.y - w.y, P.x - w.x); w.x += Math.cos(a) * 22; w.y += Math.sin(a) * 22; if (dist(w.x, w.y, P.x, P.y) < (w.alpha ? 54 : 42)) hurtPlayer(w); w.cd = w.alpha ? 2 : 1.4; w.st = 'back'; w.t = w.alpha ? 1 : .7 } return }
+  // hunt the farmer: the pack spreads out and comes from different sides
+  const dP = dist(w.x, w.y, P.x, P.y);
+  if (dP > 90 && !w.alpha) moveTo(w, P.x + Math.cos(w.ang || 0) * 60, P.y + Math.sin(w.ang || 0) * 60, w.sp || 150, dt); else moveTo(w, P.x, P.y, w.sp || 150, dt);
+  collide(w, w.alpha ? 20 : 14);
+  if (dP < (w.alpha ? 60 : 44) && w.cd <= 0) { w.st = 'lunge'; w.t = w.alpha ? .8 : .32 }
 }
 function updChallenge(dt) {
   S.ct += dt; const T = S.ct, E = S.ev;
@@ -762,8 +795,25 @@ function updChallenge(dt) {
   // wolves and boars never overlap: each waits until the other has been gone for 30 s
   if (wolves.some(w => w.st !== 'dead')) E.lastWolf = T;
   if (boars.some(b => b.st !== 'dead')) E.lastBoar = T;
-  if (T >= E.wolfT && T - (E.lastBoar ?? -99) < 30) E.wolfT = T + 5;
-  if (T >= E.wolfT) { spawnWolves(Math.min(5, 2 + Math.floor(E.wave / 3)), E.wave >= 8 ? 3 : 2); E.wave++; E.wolfT = T + rnd(130, 170) - Math.min(30, E.wave * 3); E.wW = 0 }
+  if (bear) E.lastBoar = T;
+  if (T >= E.wolfT && (T - (E.lastBoar ?? -99) < 30 || bossBusy(T))) E.wolfT = T + 5;
+  if (T >= E.wolfT) { spawnWolves(Math.min(5, 2 + Math.floor(E.wave / 3)), wolfHp()); E.wave++; E.wolfT = T + rnd(130, 170) - Math.min(30, E.wave * 3); E.wW = 0 }
+  // bosses: fixed events
+  const nb = BOSS_T[E.boss || 0];
+  if (nb !== undefined && !E.bsW && T > nb - 8) { E.bsW = 1; showAlert(tr(['aAlpha', 'aNight', 'aBear'][E.boss || 0]), 'red'); if (E.boss === 2) snd('grunt', 80, .8, 'sawtooth', .08, .6); else howl() }
+  if (nb !== undefined && T >= nb) {
+    const k = E.boss || 0, left = Math.random() < .5, x = left ? 40 : W - 40, y = rnd(500, 900); E.boss = k + 1; E.bsW = 0;
+    if (k === 0) wolves.push({x, y, sx: x, sy: y, hp: 40, max: 40, st: 'hunt', t: 0, cd: 1, hit: 0, dir: 1, moving: true, age: 0, hen: false, alpha: true, sp: 165, sumT: 10, ang: 0});
+    else if (k === 1) { E.night = T + 70; E.nightW = 0; if (E.cur && E.cur.k === 'frost') tiles.forEach(t => { t.cov = false; t.frz = 0 }); E.cur = {k: 'storm', end: T + 70}; E.tW = 1; spawnWolves(3, wolfHp()) }
+    else bear = {x, y, sx: x, sy: y, hp: 70, max: 70, st: 'walk', t: 0, cd: 1, hit: 0, dir: 1, moving: true, age: 0, tgt: null};
+  }
+  if (E.night) {
+    if (!E.nightW && T > E.night - 35) { E.nightW = 1; spawnWolves(3, wolfHp()); howl() }
+    if (T >= E.night) { E.night = 0; S.money += 150; S.bosses = (S.bosses || 0) + 1; updHud(); showAlert(tr('nightWin'), 'sun'); fanfare(); burst(P.x, P.y - 40) }
+  }
+  const alpha = wolves.find(w => w.alpha && w.st !== 'dead' && w.st !== 'flee');
+  if (alpha && (alpha.sumT -= dt) <= 0) { alpha.sumT = 12; if (wolves.filter(w => !w.alpha && w.st !== 'dead' && w.st !== 'flee').length < 2) { spawnWolves(1, wolfHp()); howl() } }
+  updBear(dt);
   // weather: first drought at 5:00, first rain at 8:00, then alternating
   if (!E.cur) {
     if (T > E.wthT - 30 && Math.abs(E.wthT - E.wolfT) < 25) E.wthT = E.wolfT + 30;
@@ -784,17 +834,19 @@ function updChallenge(dt) {
     let best = null, bd = 70;
     for (const w of wolves) if (w.st !== 'dead' && (w.st !== 'flee' || w.hen)) { const d = dist(P.x, P.y, w.x, w.y); if (d < bd) { bd = d; best = w } }
     const bo = boars.find(b => b.st !== 'dead' && b.st !== 'flee' && dist(P.x, P.y, b.x, b.y) < 80);
-    if (bo && (!best || dist(P.x, P.y, bo.x, bo.y) < bd)) { hitBoar(bo); best = null }
+    const br = bearOn() && dist(P.x, P.y, bear.x, bear.y) < 90 ? bear : null;
+    if (br && (!best || dist(P.x, P.y, br.x, br.y) - 20 < bd)) { hitBear(br); best = null }
+    else if (bo && (!best || dist(P.x, P.y, bo.x, bo.y) < bd)) { hitBoar(bo); best = null }
     else if (coon && !coon.caught && dist(P.x, P.y, coon.x, coon.y) < 70 && (!best || dist(P.x, P.y, coon.x, coon.y) < bd)) { catchCoon(); best = null }
     else if (best) {
       cd.atk = .36; P.swing = .25; P.dir = best.x > P.x ? 1 : -1; best.hp -= DMG(); best.hit = .18;
-      const a = Math.atan2(best.y - P.y, best.x - P.x); best.x += Math.cos(a) * 34; best.y += Math.sin(a) * 34; collide(best, 14);
+      const a = Math.atan2(best.y - P.y, best.x - P.x); const kb = best.alpha ? 8 : 34; best.x += Math.cos(a) * kb; best.y += Math.sin(a) * kb; collide(best, 14);
       snd('hit', 160, .1, 'square', .07, .6);
       if (best.hp <= 0) {
-        best.st = 'dead'; best.t = 0; S.kills++; S.money += 5; updHud(); fly('moneda', best.x, best.y - 20, () => ({x: P.x, y: P.y - 30}), .35);
+        best.st = 'dead'; best.t = 0; S.kills++; S.money += best.alpha ? 100 : 5; updHud(); if (best.alpha) { S.bosses = (S.bosses || 0) + 1; showAlert(tr('alphaWin'), 'sun'); fanfare(); burst(best.x, best.y - 30) } fly('moneda', best.x, best.y - 20, () => ({x: P.x, y: P.y - 30}), .35);
         if (best.hen) { best.hen = false; S.hens++; hens.push(...makeHens(1)); float(tr('henBack'), best.x, best.y - 50, '#ffe58a') }
       } else if (best.st === 'coop') best.st = 'hunt';
-      else if (best.st === 'lunge') { best.st = 'back'; best.t = .5; best.cd = .8 }
+      else if (best.st === 'lunge' && !best.alpha) { best.st = 'back'; best.t = .5; best.cd = .8 }
     }
   }
   for (const w of wolves) updWolf(w, dt);
@@ -802,7 +854,11 @@ function updChallenge(dt) {
   updCrows(dt, T); updStorm(dt); updCoon(dt, T); updTax(dt, T); updBoars(dt, T); updBugs(dt, T); updHail(dt);
   // hens come back slowly; hearts heal when it is calm
   if (done('gallinero') && S.hens < 3 && (S.henT += dt) > 45) { S.henT = 0; S.hens++; hens.push(...makeHens(1)) }
-  if (S.hp < HP_MAX && !wolvesOn() && (S.regT += dt) > 30) { S.regT = 0; S.hp++; float('+1', P.x, P.y - 80, '#ffb3b3'); updHud() }
+  // hearts only come back by eating at the stand
+  if (S.hp < HP_MAX && !(cd.eat > 0) && dist(P.x, P.y, DZ.x, DZ.y) < 80) {
+    const miss = HP_MAX - S.hp, f = FOOD.filter(([k]) => S.shelf[k] > 0).sort((a, b) => Math.abs(a[1] - miss) - Math.abs(b[1] - miss))[0];
+    if (f) { S.shelf[f[0]]--; S.hp = Math.min(HP_MAX, S.hp + f[1]); S.eaten = (S.eaten || 0) + 1; cd.eat = 1; fly(f[0], DZ.x, DZ.y - 70, () => ({x: P.x, y: P.y - 40}), .3); float(tr('yum')(f[1]), P.x, P.y - 80, '#ffb3b3'); snd('eat', 700, .12, 'triangle', .06, 1.3); updHud() }
+  }
 }
 // crows: land on ripe crops and eat them; walking near scares them; a scarecrow keeps them away
 function updCrows(dt, T) {
@@ -897,7 +953,7 @@ function updTax(dt, T) {
 function updBoars(dt, T) {
   const E = S.ev;
   if (!E.bW && T > E.boarT - 6) { E.bW = 1; showAlert(tr('aBoar'), 'red'); snd('grunt', 110, .5, 'sawtooth', .07, .7) }
-  if (T >= E.boarT && (T - (E.lastWolf ?? -99) < 30 || E.wolfT - T < 10)) { E.boarT = T + 5; E.bW = 0 }
+  if (T >= E.boarT && (T - (E.lastWolf ?? -99) < 30 || E.wolfT - T < 10 || bossBusy(T))) { E.boarT = T + 5; E.bW = 0 }
   if (T >= E.boarT) {
     const n = E.boarN >= 4 ? 2 : 1; E.boarN++; E.boarT = T + rnd(180, 240); E.bW = 0;
     for (let i = 0; i < n; i++) { const left = Math.random() < .5, x = left ? 40 : W - 40, y = rnd(500, 1000); boars.push({x, y, sx: x, sy: y, hp: 5, max: 5, st: 'roam', t: 0, cd: 2, hit: 0, dir: 1, moving: true, age: 0, tgt: null}) }
@@ -925,6 +981,29 @@ function updBoars(dt, T) {
   }
   boars = boars.filter(b => !b.gone);
 }
+// bear: walks to a building and wrecks it (sets it on fire); swipes at the farmer when close
+function updBear(dt) {
+  const b = bear; if (!b) return;
+  b.age += dt; b.cd -= dt; b.hit = Math.max(0, b.hit - dt);
+  if (b.st === 'dead') { b.t += dt; if (b.t > .8) bear = null; return }
+  if (b.age > 150 && b.st !== 'flee') { b.st = 'flee'; showAlert(tr('bearGone'), '') }
+  if (b.st === 'flee') { moveTo(b, b.sx, b.sy, 120, dt); if (dist(b.x, b.y, b.sx, b.sy) < 8) bear = null; return }
+  const dp = dist(b.x, b.y, P.x, P.y);
+  if (b.st === 'swipe') { b.moving = false; b.t -= dt; b.dir = P.x > b.x ? 1 : -1; if (b.t <= 0) { if (dp < 74) hurtPlayer(b, 'bear'); b.st = 'walk'; b.cd = 1.8 } return }
+  if (dp < 80 && b.cd <= 0) { b.st = 'swipe'; b.t = .7; snd('grunt', 90, .4, 'sawtooth', .07, .6); return }
+  const opts = Object.keys(BUILD).filter(k => (k === 'puesto' || done(k)) && !burning(k));
+  if (!b.tgt || !opts.includes(b.tgt)) { b.tgt = opts.length ? opts[Math.random() * opts.length | 0] : null; b.sm = 0; b.stk = 0 }
+  if (!b.tgt) { moveTo(b, P.x, P.y, 75, dt); collide(b, 22); return }
+  const B = BUILD[b.tgt], tx = B.x, ty = B.y + ({puesto: 110, gallinero: -40, hipica: -40}[b.tgt] ?? -20);
+  // walk to the building; if a fence blocks the way, wreck it from wherever it got stuck next to it
+  if (dist(b.x, b.y, tx, ty) > 30 && !(b.stk > 1.5 && dist(b.x, b.y, B.x, B.y) < 230)) { const ox = b.x, oy = b.y; moveTo(b, tx, ty, 75, dt); collide(b, 22); b.stk = Math.hypot(b.x - ox, b.y - oy) < 25 * dt ? (b.stk || 0) + dt : 0 }
+  else { b.moving = false; if ((b.sm = (b.sm || 0) + dt) > 4) { S.fire[b.tgt] = 10; showAlert(tr('bearSmash')(tr('bld')[b.tgt]), 'red'); snd('thunder', 70, .5, 'sawtooth', .08, .5); b.tgt = null } }
+}
+function hitBear(b) {
+  cd.atk = .36; P.swing = .25; P.dir = b.x > P.x ? 1 : -1; b.hp -= DMG(); b.hit = .18; snd('hit', 110, .14, 'square', .07, .6);
+  const a = Math.atan2(b.y - P.y, b.x - P.x); b.x += Math.cos(a) * 6; b.y += Math.sin(a) * 6; collide(b, 22);
+  if (b.hp <= 0) { b.st = 'dead'; b.t = 0; S.kills++; S.bosses = (S.bosses || 0) + 1; S.money += 250; updHud(); showAlert(tr('bearWin'), 'sun'); fanfare(); for (let k = 0; k < 5; k++) fly('moneda', b.x, b.y - 30, () => ({x: P.x, y: P.y - 30}), .35 + k * .06) }
+}
 function hitBoar(b) {
   cd.atk = .36; P.swing = .25; P.dir = b.x > P.x ? 1 : -1; b.hp -= DMG(); b.hit = .18; snd('hit', 130, .12, 'square', .07, .6);
   const a = Math.atan2(b.y - P.y, b.x - P.x); b.x += Math.cos(a) * 14; b.y += Math.sin(a) * 14; collide(b, 18);
@@ -932,8 +1011,9 @@ function hitBoar(b) {
   if (b.hp <= 0) { b.st = 'dead'; b.t = 0; S.kills++; S.money += 15; updHud(); for (let k = 0; k < 3; k++) fly('moneda', b.x, b.y - 20, () => ({x: P.x, y: P.y - 30}), .35 + k * .06) }
 }
 // pests: bugs spread from plant to plant; walking over a plant cleans it, ladybugs clean on their own
-function cleanBug(t, byPlayer) {
+function cleanBug(t, byPlayer, helper) {
   t.bug = false;
+  if (helper) { if (!floats.some(o => o.txt === tr('bugsOff') && o.t < .8)) float(tr('bugsOff'), t.x, t.y - 24, '#d8f5b0'); return }
   if (byPlayer) { snd('bug', 1100, .05, 'square', .03, .5); if (!floats.some(o => o.txt === tr('bugsOff') && o.t < .8)) float(tr('bugsOff'), t.x, t.y - 24, '#d8f5b0') }
   else fly('mariquita', BUGHOUSE.x, BUGHOUSE.y - 30, {x: t.x, y: t.y - 6}, .6);
 }
@@ -975,7 +1055,7 @@ function die() {
   S.dead = true; playing = false; joy = null; for (const k in keys) keys[k] = false;
   try { localStorage.removeItem(KEY()) } catch (e) {}
   const ul = document.getElementById('dstats'); ul.textContent = '';
-  document.querySelector('#dead [data-t=deadText]').textContent = tr({tax: 'deadTax', boar: 'deadBoar', hail: 'deadHail'}[S.cause] || 'deadWolf');
+  document.querySelector('#dead [data-t=deadText]').textContent = tr({tax: 'deadTax', boar: 'deadBoar', hail: 'deadHail', bear: 'deadBear'}[S.cause] || 'deadWolf');
   rowsTo(ul, [[tr('stSurv'), fmtT(S.ct)], [tr('stEarned'), S.earned || 0], [tr('stWolves'), S.kills], [tr('stStorms'), S.ev.storms], [tr('stTax'), S.taxPaid]]);
   setTimeout(() => { document.body.classList.add('inmenu'); document.getElementById('dead').hidden = false }, 900);
 }
@@ -993,8 +1073,13 @@ function updGoal() {
   let g;
   const ev = CH() && S.ev.cur, left = ev ? Math.max(0, Math.ceil(ev.end - S.ct)) : 0;
   const near = w => ({x: w.x, y: w.y});
-  if (CH() && boars.some(b => b.st !== 'dead' && b.st !== 'flee') && !wolves.some(w => w.st !== 'dead' && w.st !== 'flee')) { const b = boars.filter(b => b.st !== 'dead' && b.st !== 'flee').sort((a, c) => dist(P.x, P.y, a.x, a.y) - dist(P.x, P.y, c.x, c.y))[0]; g = {t: tr('gBoar'), x: b.x, y: b.y} }
+  const alphaW = CH() && wolves.find(w => w.alpha && w.st !== 'dead' && w.st !== 'flee');
+  if (CH() && bearOn()) g = {t: tr('gBear'), x: bear.x, y: bear.y};
+  else if (alphaW) g = {t: tr('gAlpha'), x: alphaW.x, y: alphaW.y};
+  else if (CH() && boars.some(b => b.st !== 'dead' && b.st !== 'flee') && !wolves.some(w => w.st !== 'dead' && w.st !== 'flee')) { const b = boars.filter(b => b.st !== 'dead' && b.st !== 'flee').sort((a, c) => dist(P.x, P.y, a.x, a.y) - dist(P.x, P.y, c.x, c.y))[0]; g = {t: tr('gBoar'), x: b.x, y: b.y} }
   else if (CH() && wolvesOn()) { const w = wolves.filter(w => w.st !== 'dead' && w.st !== 'flee').sort((a, b) => dist(P.x, P.y, a.x, a.y) - dist(P.x, P.y, b.x, b.y))[0]; const hp = pads().find(p => p.id === 'horca'); g = done('horca') ? {t: tr('gWolves'), ...near(w)} : {t: tr('gWolvesNo'), x: hp.x, y: hp.y} }
+  else if (CH() && S.ev.night) g = {t: tr('gNight')(Math.max(0, Math.ceil(S.ev.night - S.ct)))};
+  else if (CH() && S.hp < HP_MAX && FOOD.some(([k]) => S.shelf[k] > 0 || S.stack.includes(k))) g = {t: tr('gEat'), ...DZ};
   else if (CH() && Object.keys(S.fire).length) { const k = Object.keys(S.fire).sort((a, b) => dist(P.x, P.y, BUILD[a].x, BUILD[a].y) - dist(P.x, P.y, BUILD[b].x, BUILD[b].y))[0]; g = done('pozo') && S.water <= 0 ? {t: tr('gFireW'), ...WELL} : {t: tr('gFire')(tr('bld')[k]), x: BUILD[k].x, y: BUILD[k].y} }
   else if (CH() && coon && !coon.caught && coon.st !== 'run' || CH() && coon && coon.st === 'run' && coon.bag) g = {t: tr('gCoon'), x: coon.x, y: coon.y};
   else if (CH() && taxman && taxman.st === 'in' && !taxman.wp.length && S.money < taxman.amt) g = {t: tr('gTax')(taxman.amt, Math.ceil(taxman.t)), ...(S.coins ? CS : {})};
@@ -1004,6 +1089,7 @@ function updGoal() {
   else if (hailing()) g = {t: tr('gHail')(left)};
   else if (frosty() && tiles.some(t => fieldOn(t.f) && t.g < 1 && !t.cov && !t.bug)) { const t = tiles.filter(t => fieldOn(t.f) && t.g < 1 && !t.cov && !t.bug).sort((a, b) => dist(P.x, P.y, a.x, a.y) - dist(P.x, P.y, b.x, b.y))[0]; g = {t: tr('gFrost')(left), x: t.x, y: t.y} }
   else if (CH() && tiles.some(t => fieldOn(t.f) && t.bug)) { const t = tiles.filter(t => fieldOn(t.f) && t.bug).sort((a, b) => dist(P.x, P.y, a.x, a.y) - dist(P.x, P.y, b.x, b.y))[0]; g = {t: tr('gBugs'), x: t.x, y: t.y} }
+  else if (CH() && S.hp === 1) g = {t: tr('gEatNo')};
   else if (CH() && crows.some(c => c.st === 'eat')) { const c = crows.filter(c => c.st === 'eat').sort((a, b) => dist(P.x, P.y, a.x, a.y) - dist(P.x, P.y, b.x, b.y))[0]; g = {t: tr('gCrows'), x: c.x, y: c.y} }
   else if (!done('ayudante')) {
     const r = nearestRipe(P.x, P.y, products().filter(p => p !== 'huevo'));
@@ -1231,8 +1317,9 @@ function drawDairy() {
 function drawWolf(w) {
   const x = w.x, y = w.y, d = w.dir, st = w.moving ? Math.sin(time * 16 + x) * 3 : 0;
   if (w.st === 'dead') { const k = w.t / .6; ctx.globalAlpha = 1 - k; ctx.fillStyle = '#e8e4dc'; for (let i = 0; i < 6; i++) circ(x + Math.cos(i) * 18 * k, y - 14 - Math.sin(i * 2) * 10 * k, 9 - 4 * k); ctx.globalAlpha = 1; return }
+  if (w.alpha) { ctx.save(); ctx.translate(x, y); ctx.scale(1.55, 1.55); ctx.translate(-x, -y) }
   ctx.fillStyle = 'rgba(0,0,0,.18)'; ell(x, y, 20, 5.5);
-  const body = w.hit > 0 ? '#fff' : '#7d7f88', dark = w.hit > 0 ? '#fff' : '#5c5e66';
+  const body = w.hit > 0 ? '#fff' : w.alpha ? '#55575f' : w.black ? '#46474e' : '#7d7f88', dark = w.hit > 0 ? '#fff' : w.alpha ? '#35363c' : w.black ? '#2e2f34' : '#5c5e66';
   if (w.st === 'lunge') { ctx.save(); ctx.translate(x, y); ctx.scale(1.08, .88); ctx.translate(-x, -y + Math.sin(time * 60) * 1.2) }
   ctx.fillStyle = dark; rr(x - 13, y - 10 + st, 4.5, 10, 2); rr(x - 5, y - 10 - st, 4.5, 10, 2); rr(x + 4, y - 10 + st, 4.5, 10, 2); rr(x + 11, y - 10 - st, 4.5, 10, 2);
   ctx.fillStyle = dark; ctx.beginPath(); ctx.moveTo(x - d * 14, y - 19); ctx.quadraticCurveTo(x - d * 30, y - 24 + st, x - d * 28, y - 10); ctx.lineTo(x - d * 14, y - 14); ctx.fill();
@@ -1242,10 +1329,25 @@ function drawWolf(w) {
   ctx.fillStyle = body; tri(hx - 7, hy - 4, hx - 2, hy - 7, hx - 6, hy - 16); tri(hx + 5, hy - 4, hx + 1, hy - 7, hx + 5, hy - 16);
   circ(hx, hy, 8.5); ell(hx + d * 8, hy + 3, 7, 4.2);
   ctx.fillStyle = '#2b2b2b'; circ(hx + d * 14, hy + 2, 2);
-  ctx.fillStyle = '#ffd23f'; circ(hx + d * 2.5, hy - 2, 2.2); ctx.fillStyle = '#111'; circ(hx + d * 3, hy - 2, 1);
+  ctx.fillStyle = w.alpha ? '#ff5a4a' : '#ffd23f'; circ(hx + d * 2.5, hy - 2, 2.2); ctx.fillStyle = '#111'; circ(hx + d * 3, hy - 2, 1);
   if (w.hen) { ctx.fillStyle = '#fffdf6'; ell(hx + d * 12, hy + 8, 7, 5); ctx.fillStyle = '#e04848'; circ(hx + d * 14, hy + 3, 2) }
   if (w.st === 'lunge') { ctx.restore(); label('!', x + d * 16, y - 50, 14, '#d9534f') }
   if (w.hp > 0 && w.hp < w.max) { ctx.fillStyle = 'rgba(59,42,26,.8)'; rr(x - 14, y - 44, 28, 6, 3); ctx.fillStyle = '#e5484d'; rr(x - 13, y - 43, 26 * w.hp / w.max, 4, 2) }
+  if (w.alpha) ctx.restore();
+}
+function drawBear(b) {
+  const x = b.x, y = b.y, d = b.dir, st = b.moving ? Math.sin(time * 9 + x) * 3 : 0;
+  if (b.st === 'dead') { const k = b.t / .8; ctx.globalAlpha = 1 - k; ctx.fillStyle = '#e8e4dc'; for (let i = 0; i < 8; i++) circ(x + Math.cos(i) * 26 * k, y - 24 - Math.sin(i * 2) * 14 * k, 13 - 6 * k); ctx.globalAlpha = 1; return }
+  const body = b.hit > 0 ? '#fff' : '#7a4e2d', dark = b.hit > 0 ? '#fff' : '#57361d';
+  ctx.fillStyle = 'rgba(0,0,0,.2)'; ell(x, y, 36, 9);
+  ctx.fillStyle = dark; rr(x - 26, y - 18 + st, 11, 18, 5); rr(x - 10, y - 18 - st, 11, 18, 5); rr(x + 4, y - 18 + st, 11, 18, 5); rr(x + 18, y - 18 - st, 11, 18, 5);
+  ctx.fillStyle = body; ell(x, y - 32, 34, 23);
+  const hx = x + d * 30, hy = y - 50;
+  ctx.fillStyle = body; circ(hx - 9, hy - 13, 6.5); circ(hx + 9, hy - 13, 6.5); circ(hx, hy, 16);
+  ctx.fillStyle = b.hit > 0 ? '#fff' : '#c99a6b'; ell(hx + d * 9, hy + 5, 9, 6.5);
+  ctx.fillStyle = '#222'; circ(hx + d * 16, hy + 3, 3.2); circ(hx + d * 4, hy - 4, 2.4);
+  if (b.st === 'swipe') { ctx.fillStyle = dark; circ(x + d * 34, y - 76 + Math.sin(time * 30) * 2, 10); label('!', x + d * 20, y - 100, 14, '#d9534f') }
+  if (b.hp < b.max) { ctx.fillStyle = 'rgba(59,42,26,.8)'; rr(x - 26, y - 86, 52, 7, 3.5); ctx.fillStyle = '#e5484d'; rr(x - 25, y - 85, 50 * b.hp / b.max, 5, 2.5) }
 }
 function drawCrow(c) {
   const fly = c.st !== 'eat', lift = fly ? 26 : 0, x = c.x, y = c.y - lift, fl = fly ? Math.sin(time * 22 + c.x) * 7 : 0, d = c.dir;
@@ -1611,6 +1713,7 @@ function render() {
   for (const w of wolves) L.push([w.y, () => drawWolf(w)]);
   for (const c of crows) L.push([c.y, () => drawCrow(c)]);
   for (const b of boars) L.push([b.y, () => drawBoar(b)]);
+  if (bear) L.push([bear.y, () => drawBear(bear)]);
   for (const h of hail) L.push([h.y + 30, () => drawHail(h)]);
   if (done('mariquitas')) L.push([BUGHOUSE.y, drawBugHouse]);
   if (coon) L.push([coon.y, () => drawCoon(coon)]);
@@ -1651,6 +1754,7 @@ function render() {
     if (storming()) { ctx.fillStyle = 'rgba(20,25,50,.18)'; ctx.fillRect(0, 0, cw, ch) }
     if (CH() && S.ev.cur && S.ev.cur.k === 'frost') { ctx.fillStyle = 'rgba(200,230,255,.22)'; ctx.fillRect(0, 0, cw, ch); ctx.fillStyle = 'rgba(255,255,255,.85)'; for (let i = 0; i < 60; i++) { const x = ((i * 131.7 + Math.sin(time + i) * 30 + time * 20) % (cw + 40)) - 20, y = ((i * 77.3 + time * 60) % (ch + 20)) - 10; circ(x, y, 2 + (i % 3)) } }
     if (hailing()) { ctx.fillStyle = 'rgba(90,100,125,.2)'; ctx.fillRect(0, 0, cw, ch) }
+    if (S.ev.night) { const px = (P.x - cam.x) * scale, py = (P.y - 30 - cam.y) * scale, gr = ctx.createRadialGradient(px, py, 70 * scale, px, py, 300 * scale); gr.addColorStop(0, 'rgba(8,10,30,0)'); gr.addColorStop(1, 'rgba(8,10,30,.72)'); ctx.fillStyle = gr; ctx.fillRect(0, 0, cw, ch) }
     if (P.hurt > 0) { ctx.fillStyle = 'rgba(220,40,40,' + P.hurt * .6 + ')'; ctx.fillRect(0, 0, cw, ch) }
     if (bolt) {
       ctx.fillStyle = 'rgba(255,255,240,' + bolt.t * 1.4 + ')'; ctx.fillRect(0, 0, cw, ch);
