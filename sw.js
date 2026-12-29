@@ -1,6 +1,6 @@
 // Villa Brote service worker: caches the game so it works offline once installed.
 // Bump CACHE on each release so old caches are cleared.
-const CACHE = 'villa-brote-27';
+const CACHE = 'villa-brote-28';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png',
   './icons/maskable-192.png', './icons/maskable-512.png', './icons/apple-touch-icon.png', './icons/favicon-32.png'];
 

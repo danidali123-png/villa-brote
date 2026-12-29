@@ -133,6 +133,20 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .recs li::before{content:counter(r);display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#e7d9bd;font-weight:700}
 .recs li:nth-child(1)::before{background:#f5bd2e}.recs li:nth-child(2)::before{background:#d6dbe2}.recs li:nth-child(3)::before{background:#e3a66b}
 .recs li.me{background:#fff1c9;border-radius:10px}
+#bookPrev{width:150px;height:125px;display:block;margin:0 auto 4px}
+.bookSub{font-size:14px;margin:0 0 8px;opacity:.8}
+.book{list-style:none;margin:0;padding:0;text-align:left}
+.book li{display:grid;grid-template-columns:30px 1fr auto;align-items:center;gap:8px;padding:8px 2px;border-bottom:2px dashed #e7d9bd}
+.book li.got .ic{background:#7cc35a;color:#fff}
+.book .ic{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#e7d9bd;font-weight:700;font-size:15px}
+.book b{display:block;font-size:15px;line-height:1.2}
+.book small{display:block;font-size:13px;opacity:.75}
+.book .sw{display:inline-block;width:11px;height:11px;border-radius:50%;border:2px solid #3b2a1a;vertical-align:-1px;margin-right:3px}
+.book button{padding:6px 12px;font-size:14px;border-width:3px;box-shadow:0 3px 0 #3b2a1a}
+.book button[aria-pressed="true"]{background:#7cc35a;color:#fff}
+.book .prog{font-size:14px;font-weight:700;opacity:.7;font-variant-numeric:tabular-nums}
+.bookNew{background:#fff1c9;border:2px dashed #e0a516;border-radius:12px;padding:8px;font-weight:600;margin:6px 0}
+#bookCount{font-style:normal}
 .recs b{font-size:20px;font-variant-numeric:tabular-nums}
 .recs small{display:block;margin:0;font-size:13px;opacity:.75}
 .recs .res{font-size:14px;font-weight:600;text-align:right}
@@ -158,6 +172,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
     <button id="chal" class="alt"><span data-t="challenge">Challenge mode</span> <em data-t="chalTag">You can die</em></button>
     <button id="rogue" class="alt"><span data-t="rogueMode">Roguelite challenge</span> <em data-t="rogueTag">Upgrade cards</em></button>
     <button id="recBtn" class="alt" data-t="records">Records</button>
+    <button id="bookBtn" class="alt"><span data-t="bookTitle">Farm book</span> <em id="bookCount"></em></button>
     <div class="lang" role="group" aria-labelledby="langLbl">
       <span id="langLbl" data-t="language">Language</span>
       <div class="seg"><button data-lang="es">Español</button><button data-lang="en">English</button></div>
@@ -189,11 +204,21 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
     <button id="recClear" class="link" data-t="recClear">Clear records</button>
   </div>
 </div>
+<div class="over" id="book" hidden>
+  <div class="card">
+    <h1 data-t="bookTitle">Farm book</h1>
+    <canvas id="bookPrev" width="300" height="250"></canvas>
+    <p class="bookSub" data-t="bookSub">Complete challenges across your games. Tap a reward to wear it.</p>
+    <ul class="book" id="bookList"></ul>
+    <div class="row"><button id="bookBack" data-t="back">Back</button></div>
+  </div>
+</div>
 <div class="over" id="end" hidden>
   <div class="card">
     <h1 data-t="endTitle">Great Fair celebrated!</h1>
     <p data-t="endText">Sprout Village is celebrating thanks to your farm.</p>
     <div class="stars" id="stars"></div>
+    <p class="bookNew" id="endBook" hidden></p>
     <div class="scoreBox" id="score"></div>
     <ul class="stats" id="stats"></ul>
     <div class="row"><button class="alt" id="endRec" data-t="seeRec">Records</button><button class="alt" id="newFarm" data-t="newFarm">New farm</button><button id="keep" data-t="keep">Keep playing</button></div>
@@ -289,7 +314,7 @@ function updExtras(dt) {
     if (T >= S.brkT) { S.brkT = T + rnd(150, 240); if (!(S.brk && S.brk.length)) breakOne() }
   }
   for (const b of S.brk || []) {
-    if (dist(P.x, P.y, b.x, b.y) < 45) { b.p += dt; if (b.p >= 1.5) { S.brk.splice(S.brk.indexOf(b), 1); float(tr('fixed'), b.x, b.y - 40, '#b8f0a0'); snd('fix', 660, .15, 'triangle', .06, 1.5); burst(b.x, b.y); break } }
+    if (dist(P.x, P.y, b.x, b.y) < 45) { b.p += dt; if (b.p >= 1.5) { S.brk.splice(S.brk.indexOf(b), 1); float(tr('fixed'), b.x, b.y - 40, '#b8f0a0'); bookAdd('fix'); snd('fix', 660, .15, 'triangle', .06, 1.5); burst(b.x, b.y); break } }
     else b.p = Math.max(0, b.p - dt);
   }
   // good events: a rainbow (double sales) or a travelling merchant (pays three times the price), from minute 6
@@ -307,7 +332,7 @@ function updExtras(dt) {
     else if (m.st === 'wait') {
       m.t -= dt; m.cd -= dt;
       if (m.cd <= 0 && dist(P.x, P.y, m.x, m.y) < 60) { const i = S.stack.lastIndexOf(m.it); if (i >= 0 && i < S.stack.length - P.pend + (P.pend ? 0 : 0)) { S.stack.splice(i, 1); m.got++; m.cd = .15; const pay = PRICE[m.it] * 3; S.money += pay; S.earned = (S.earned || 0) + pay; fly(m.it, P.x, P.y - 50 - i * 8, {x: m.x, y: m.y - 30}, .3); float('+' + pay, m.x, m.y - 70, '#ffe58a'); snd('c', 880, .08, 'triangle', .05); updHud() } }
-      if (m.got >= m.n || m.t <= 0) { m.st = 'out'; m.tx = m.x < 600 ? -60 : W + 60; if (m.got >= m.n) { float(tr('merchThanks'), m.x, m.y - 90, '#ffe58a'); fanfare() } }
+      if (m.got >= m.n || m.t <= 0) { m.st = 'out'; m.tx = m.x < 600 ? -60 : W + 60; if (m.got >= m.n) { bookAdd('merch'); float(tr('merchThanks'), m.x, m.y - 90, '#ffe58a'); fanfare() } }
     } else { m.moving = true; m.dir = m.tx > m.x ? 1 : -1; if (moveTo(m, m.tx, m.ty, 120, dt)) merchant = null }
   }
 }
@@ -543,6 +568,10 @@ const TXT = {
       vecinos: ['Vecinos generosos', 'Los encargos pagan un 50 % más'], amigo: ['Amigo del alcalde', 'Los impuestos bajan un 40 %'], suerte: ['Buen tiempo', 'Sequías, lluvias, tormentas y demás duran un 30 % menos'], escudo: ['Armadura de paja', 'Bloquea un golpe cada 60 s'], vampiro: ['Comelobos', 'Cada 8 lobos derrotados recuperas 1 corazón'], bolsa: ['Bolsa de monedas', '+250 monedas ahora mismo'],
       cristal: ['Horca de cristal', '+2 de daño, pero −1 corazón máximo'], lobo: ['Pacto del lobo', 'Vendes un 50 % más caro, pero cada manada trae un lobo más'], prisa: ['Prisa', 'Corres un 25 % más, pero los cultivos crecen un 15 % más lento'], avaricia: ['Avaricia', '+400 monedas ahora, pero los impuestos suben un 50 %']},
     dumped: n => 'Mochila vaciada (−' + n + ')', dumpLbl: 'Vaciar mochila',
+    bookTitle: 'Libro de la granja', bookSub: 'Cumple retos en tus partidas. Toca un premio para ponértelo.', bookOn: 'Ponérmelo', bookOff: 'Quitármelo',
+    bookDone: r => '¡Reto del libro cumplido! Nuevo: ' + r, bookEnd: r => 'Nuevo en el Libro de la granja: ' + r,
+    bookG: {winN: 'Celebra la Gran Feria en el modo normal', star3: 'Gana el modo normal con 3 estrellas', winC: 'Gana el modo desafío', winR: 'Gana el desafío roguelite', auto4: 'Ten los 4 niveles AUTO en una partida', queso: 'Vende 300 quesos', lobos: 'Ahuyenta 150 lobos', merch: 'Cumple 8 encargos del comerciante', fix: 'Arregla 10 averías', served: 'Atiende a 3000 vecinos'},
+    bookR: {rosa: 'Peto rosa', vaquero: 'Sombrero vaquero', panuelo: 'Pañuelo rojo', corona: 'Corona de flores', oro: 'Peto dorado', morado: 'Peto morado', lana: 'Gorro de lana', menta: 'Peto menta', casco: 'Casco de obra', flor: 'Sombrero con flor'},
     records: 'Récords', recTitle: 'Récords', recEmpty: 'Todavía no hay partidas. ¡Juega el desafío para entrar en la tabla!', back: 'Volver', seeRec: 'Récords', score: 'Puntos', newRec: '¡Nuevo récord!', recPos: n => 'Puesto ' + n + ' de la tabla', recWin: t => 'Gran Feria ' + t, recDead: t => 'Caída ' + t, recClear: 'Borrar récords', recSure: '¿Borrar todos los récords?',
     scTime: 'Tiempo sobrevivido', scWolves: 'Lobos', scBoss: 'Jefes vencidos', scOrders: 'Encargos', scMoney: 'Dinero ganado', scWin: 'Gran Feria', scHearts: 'Corazones al final', scSpeed: 'Bonus de rapidez',
     stSurv: 'Tiempo sobrevivido', stWolves: 'Lobos derrotados', stWaves: 'Oleadas de lobos', stStorms: 'Sequías y lluvias superadas', stBest: 'Récord del desafío',
@@ -612,6 +641,10 @@ const TXT = {
       vecinos: ['Generous neighbours', 'Requests pay 50% more'], amigo: ['Mayor’s friend', 'Taxes are 40% lower'], suerte: ['Fair weather', 'Droughts, rain, storms and so on last 30% less'], escudo: ['Straw armour', 'Blocks one hit every 60 s'], vampiro: ['Wolf eater', 'Every 8 wolves defeated heals 1 heart'], bolsa: ['Bag of coins', '+250 coins right now'],
       cristal: ['Glass pitchfork', '+2 damage, but −1 max heart'], lobo: ['Wolf pact', 'You sell 50% dearer, but each pack brings one more wolf'], prisa: ['Hurry', 'You run 25% faster, but crops grow 15% slower'], avaricia: ['Greed', '+400 coins now, but taxes go up 50%']},
     dumped: n => 'Backpack emptied (−' + n + ')', dumpLbl: 'Empty backpack',
+    bookTitle: 'Farm book', bookSub: 'Complete challenges in your games. Tap a reward to wear it.', bookOn: 'Wear it', bookOff: 'Take it off',
+    bookDone: r => 'Farm book challenge done! New: ' + r, bookEnd: r => 'New in the Farm book: ' + r,
+    bookG: {winN: 'Celebrate the Great Fair in normal mode', star3: 'Win normal mode with 3 stars', winC: 'Win challenge mode', winR: 'Win the roguelite challenge', auto4: 'Get all 4 AUTO levels in one game', queso: 'Sell 300 cheeses', lobos: 'Drive off 150 wolves', merch: 'Complete 8 merchant deals', fix: 'Fix 10 breakdowns', served: 'Serve 3000 neighbours'},
+    bookR: {rosa: 'Pink overalls', vaquero: 'Cowboy hat', panuelo: 'Red bandana', corona: 'Flower crown', oro: 'Golden overalls', morado: 'Purple overalls', lana: 'Wool beanie', menta: 'Mint overalls', casco: 'Hard hat', flor: 'Flower hat'},
     records: 'Records', recTitle: 'Records', recEmpty: 'No games yet. Play the challenge to get on the board!', back: 'Back', seeRec: 'Records', score: 'Points', newRec: 'New record!', recPos: n => 'Rank ' + n + ' on the board', recWin: t => 'Great Fair ' + t, recDead: t => 'Fell at ' + t, recClear: 'Clear records', recSure: 'Clear all records?',
     scTime: 'Time survived', scWolves: 'Wolves', scBoss: 'Bosses beaten', scOrders: 'Requests', scMoney: 'Money earned', scWin: 'Great Fair', scHearts: 'Hearts left', scSpeed: 'Speed bonus',
     stSurv: 'Time survived', stWolves: 'Wolves defeated', stWaves: 'Wolf packs', stStorms: 'Droughts and rains survived', stBest: 'Challenge record',
@@ -630,6 +663,55 @@ function applyLang() {
 }
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+// Farm book: challenges across games that unlock hats and overall colours for the farmer
+const BOOK_KEY = 'villabrote_book';
+const BOOK = (() => { try { return JSON.parse(localStorage.getItem(BOOK_KEY)) || {} } catch (e) { return {} } })();
+BOOK.n = BOOK.n || {}; BOOK.got = BOOK.got || []; BOOK.hat = BOOK.hat || 'paja'; BOOK.col = BOOK.col || 'azul';
+const COLS = {azul: '#3b6fb6', rosa: '#e889b5', morado: '#8a5cc2', menta: '#3fae8a', oro: '#d9a520'};
+const GOALS = [
+  {id: 'winN', r: 'rosa'}, {id: 'star3', r: 'vaquero'}, {id: 'winC', r: 'panuelo'}, {id: 'winR', r: 'corona'}, {id: 'auto4', r: 'oro'},
+  {id: 'queso', n: 300, r: 'morado'}, {id: 'lobos', n: 150, r: 'lana'}, {id: 'merch', n: 8, r: 'menta'}, {id: 'fix', n: 10, r: 'casco'}, {id: 'served', n: 3000, r: 'flor'},
+];
+let bookNew = [], bsT = 0;
+function bookSave() { try { localStorage.setItem(BOOK_KEY, JSON.stringify(BOOK)) } catch (e) {} }
+function bookGet(id) {
+  if (BOOK.got.includes(id)) return;
+  BOOK.got.push(id); bookSave(); updBookBtn();
+  const g = GOALS.find(g => g.id === id); bookNew.push(g.r);
+  if (playing && !done('feria')) setTimeout(() => { if (playing) { showAlert(tr('bookDone')(tr('bookR')[g.r]), 'sun'); fanfare() } }, 1200);
+}
+function bookAdd(id, k = 1) {
+  BOOK.n[id] = (BOOK.n[id] || 0) + k;
+  const g = GOALS.find(g => g.id === id);
+  if (g && BOOK.n[id] >= g.n) bookGet(id); else if (!bsT) bsT = setTimeout(() => { bsT = 0; bookSave() }, 2000);
+}
+const isCol = r => !!COLS[r];
+function updBookBtn() { const e = document.getElementById('bookCount'); if (e) e.textContent = BOOK.got.length + '/' + GOALS.length }
+function drawBookPrev() {
+  const c = document.getElementById('bookPrev'), old = ctx; ctx = c.getContext('2d');
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, c.width, c.height);
+  ctx.setTransform(3.2, 0, 0, 3.2, 0, 0); drawChar(47, 74, {k: 'humano', shirt: '#d9534f', overall: COLS[BOOK.col], hat: BOOK.hat}, false, 1);
+  ctx = old;
+}
+function openBook() {
+  document.getElementById('intro').hidden = true; document.getElementById('book').hidden = false;
+  const ul = document.getElementById('bookList'); ul.textContent = '';
+  for (const g of GOALS) {
+    const got = BOOK.got.includes(g.id), li = document.createElement('li'), ic = document.createElement('span'), mid = document.createElement('div'), b = document.createElement('b'), sm = document.createElement('small');
+    li.className = got ? 'got' : ''; ic.className = 'ic'; ic.textContent = got ? '✓' : '?';
+    b.textContent = tr('bookG')[g.id];
+    if (isCol(g.r)) { const sw = document.createElement('span'); sw.className = 'sw'; sw.style.background = COLS[g.r]; sm.append(sw) }
+    sm.append(tr('bookR')[g.r]); mid.append(b, sm); li.append(ic, mid);
+    if (got) {
+      const on = isCol(g.r) ? BOOK.col === g.r : BOOK.hat === g.r, bt = document.createElement('button');
+      bt.setAttribute('aria-pressed', String(on)); bt.textContent = on ? tr('bookOff') : tr('bookOn');
+      bt.onclick = () => { if (isCol(g.r)) BOOK.col = BOOK.col === g.r ? 'azul' : g.r; else BOOK.hat = BOOK.hat === g.r ? 'paja' : g.r; bookSave(); openBook(); snd('ui', 700, .06, 'triangle', .05) };
+      li.append(bt);
+    } else if (g.n) { const p = document.createElement('span'); p.className = 'prog'; p.textContent = Math.min(g.n, BOOK.n[g.id] || 0) + '/' + g.n; li.append(p) }
+    ul.append(li);
+  }
+  drawBookPrev();
+}
 const dist = (a, b, c, d) => Math.hypot(a - c, b - d);
 const rnd = (a, b) => a + Math.random() * (b - a);
 
@@ -938,6 +1020,7 @@ function unlock(p) {
   if (p.up) {
     S.lv = {...(S.lv || {}), [p.k]: lv(p.k) + 1}; delete S.paid[p.id]; padLock = true;
     burst(p.x, p.y); fanfare(); float(tr('levelUp')(tr('up_' + p.k), p.level), p.x, p.y - 50, '#ffe58a');
+  if (Object.keys(AUTO).every(autoOn)) bookGet('auto4');
   if (AUTO[p.k] && autoOn(p.k)) { setTimeout(() => { if (playing) { showAlert(tr('aAuto')[p.k], 'sun'); burst(P.x, P.y - 40); fanfare() } }, 800); for (let k = 0; k < 3; k++) setTimeout(() => pop(p.x, p.y, '#7cc35a', 70), k * 140) }
   if (p.k === 'gallinero' && lv('gallinero') === 1) { const add = henMax() - (CH() ? S.hens : hens.length); if (CH()) S.hens += add; hens.push(...makeHens(add)) }
     saveLS(); updHud(); return;
@@ -990,7 +1073,7 @@ function updCustomer(c, dt) {
     if ((c.got >= c.need && c.cd <= 0) || giveUp) {
       const amt = Math.round(c.got * PRICE[c.want] * priceMul() * (rainbow > 0 ? 2 : 1));
       S.coins += amt; S.earned = (S.earned || 0) + amt;
-      if (c.got) { S.served = (S.served || 0) + 1; S.sold = {...(S.sold || {}), [c.want]: ((S.sold || {})[c.want] || 0) + c.got} }
+      if (c.got) { bookAdd('served'); if (c.want === 'queso') bookAdd('queso', c.got); S.served = (S.served || 0) + 1; S.sold = {...(S.sold || {}), [c.want]: ((S.sold || {})[c.want] || 0) + c.got} }
       if (amt) for (let k = 0; k < Math.min(6, amt); k++) setTimeout(() => fly('moneda', c.x, c.y - 30, () => CS, .35, .8), k * 60);
       float(giveUp ? tr('noStock') : tr('thanks')[Math.random() * 5 | 0], c.x, c.y - 75);
       snd('pay', 880, .12, 'sine', .06, 1.5);
@@ -1331,7 +1414,7 @@ function updChallenge(dt) {
       const a = Math.atan2(best.y - P.y, best.x - P.x); const kb = best.alpha ? 8 : best.big ? 18 : 34; best.x += Math.cos(a) * kb; best.y += Math.sin(a) * kb; collide(best, 14);
       snd('hit', 160, .1, 'square', .07, .6);
       if (best.hp <= 0) {
-        best.st = 'dead'; best.t = 0; S.kills++; S.money += best.alpha ? 100 : best.big ? 25 : wolfCoin(); vampKill(); updHud(); if (best.big) { showAlert(tr('bigWin'), 'sun'); fanfare(); burst(best.x, best.y - 30) } if (best.alpha) { S.bosses = (S.bosses || 0) + 1; showAlert(tr('alphaWin'), 'sun'); fanfare(); burst(best.x, best.y - 30) } fly('moneda', best.x, best.y - 20, () => ({x: P.x, y: P.y - 30}), .35);
+        best.st = 'dead'; best.t = 0; S.kills++; bookAdd('lobos'); S.money += best.alpha ? 100 : best.big ? 25 : wolfCoin(); vampKill(); updHud(); if (best.big) { showAlert(tr('bigWin'), 'sun'); fanfare(); burst(best.x, best.y - 30) } if (best.alpha) { S.bosses = (S.bosses || 0) + 1; showAlert(tr('alphaWin'), 'sun'); fanfare(); burst(best.x, best.y - 30) } fly('moneda', best.x, best.y - 20, () => ({x: P.x, y: P.y - 30}), .35);
         if (best.hen) { best.hen = false; S.hens++; hens.push(...makeHens(1)); float(tr('henBack'), best.x, best.y - 50, '#ffe58a') }
       } else if (best.st === 'coop') best.st = 'hunt';
       else if (best.st === 'lunge' && !best.alpha && !best.big) { best.st = 'back'; best.t = .5; best.cd = .8 }
@@ -1489,7 +1572,7 @@ function updDog(dt, T) {
     const w = d.tgt; moveTo(d, w.x - 20 * (w.x > d.x ? 1 : -1), w.y, 230, dt); // the dog jumps over fences
     if (dist(d.x, d.y, w.x, w.y) < 40 && d.cd <= 0) {
       d.cd = 1; w.hp -= 1; w.hit = .18; snd('grr', 220, .08, 'square', .05, .5);
-      if (w.hp <= 0) { w.st = 'dead'; w.t = 0; S.kills++; S.dogKills = (S.dogKills || 0) + 1; S.money += wolfCoin(); vampKill(); updHud(); fly('moneda', w.x, w.y - 20, () => ({x: P.x, y: P.y - 30}), .35); if (w.hen) { w.hen = false; S.hens++; hens.push(...makeHens(1)) } d.tgt = null; d.st = 'follow' }
+      if (w.hp <= 0) { w.st = 'dead'; w.t = 0; S.kills++; bookAdd('lobos'); S.dogKills = (S.dogKills || 0) + 1; S.money += wolfCoin(); vampKill(); updHud(); fly('moneda', w.x, w.y - 20, () => ({x: P.x, y: P.y - 30}), .35); if (w.hen) { w.hen = false; S.hens++; hens.push(...makeHens(1)) } d.tgt = null; d.st = 'follow' }
     }
     return;
   }
@@ -2039,9 +2122,28 @@ function drawChar(x, y, o, moving, d) {
   else circ(x + 13, by + 1 + step * 2, 4);
   const hy = by - 21;
   drawHead(x, hy, o.k, d);
-  if (o.hat === 'paja') {
+  const flower = (fx, fy, c, r = 3) => { ctx.fillStyle = c; for (let i = 0; i < 5; i++) circ(fx + Math.cos(i * 1.257) * r, fy + Math.sin(i * 1.257) * r, r * .85); ctx.fillStyle = '#f5bd2e'; circ(fx, fy, r * .7) };
+  if (o.hat === 'paja' || o.hat === 'flor') {
     ctx.fillStyle = '#6b4226'; ctx.beginPath(); ctx.arc(x, hy - 1, 12.5, Math.PI * 1.05, Math.PI * 1.95); ctx.fill();
-    ctx.fillStyle = '#e8c35a'; ell(x, hy - 9, 21, 6.5); ctx.fillStyle = '#f2d377'; ell(x, hy - 13, 11, 7.5); ctx.fillStyle = '#d9534f'; rr(x - 11, hy - 12, 22, 3.5, 1.5);
+    ctx.fillStyle = '#e8c35a'; ell(x, hy - 9, 21, 6.5); ctx.fillStyle = '#f2d377'; ell(x, hy - 13, 11, 7.5); ctx.fillStyle = o.hat === 'flor' ? '#e889b5' : '#d9534f'; rr(x - 11, hy - 12, 22, 3.5, 1.5);
+    if (o.hat === 'flor') flower(x + d * 9, hy - 13, '#fff', 3.6);
+  } else if (o.hat === 'vaquero') {
+    ctx.fillStyle = '#6b4226'; ctx.beginPath(); ctx.arc(x, hy - 1, 12.5, Math.PI * 1.05, Math.PI * 1.95); ctx.fill();
+    ctx.fillStyle = '#8a5a33'; ell(x, hy - 8, 23, 6); rr(x - 10, hy - 23, 20, 16, 7); ctx.fillStyle = '#a8703f'; ell(x - 13, hy - 10, 7, 3); ell(x + 13, hy - 10, 7, 3);
+    ctx.fillStyle = '#3b2a1a'; rr(x - 10, hy - 12, 20, 3.5, 1.5);
+  } else if (o.hat === 'panuelo') {
+    ctx.fillStyle = '#d9534f'; ctx.beginPath(); ctx.arc(x, hy - 1, 13.5, Math.PI, 0); ctx.fill(); rr(x - 13.5, hy - 3, 27, 4, 2);
+    tri(x - d * 12, hy - 3, x - d * 20, hy - 8, x - d * 19, hy + 2);
+    ctx.fillStyle = '#fff'; circ(x - 5, hy - 8, 1.4); circ(x + 4, hy - 10, 1.4); circ(x, hy - 4, 1.4); circ(x + 8, hy - 4, 1.4); circ(x - 9, hy - 3, 1.4);
+  } else if (o.hat === 'corona') {
+    ctx.strokeStyle = '#5a9e3a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, hy + 1, 13, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+    [['#e889b5', -10, -5], ['#fff', -5, -11], ['#f5bd2e', 0, -13], ['#e889b5', 5, -11], ['#8ac6f0', 10, -5]].forEach(([c, fx, fy]) => flower(x + fx, hy + fy, c, 2.8));
+  } else if (o.hat === 'lana') {
+    ctx.fillStyle = '#5b8fd6'; ctx.beginPath(); ctx.arc(x, hy - 2, 13, Math.PI, 0); ctx.fill(); ell(x, hy - 9, 11, 7);
+    ctx.fillStyle = '#3f6fb0'; rr(x - 13.5, hy - 5, 27, 6, 3); ctx.fillStyle = '#fffaf0'; circ(x, hy - 18, 4.5);
+  } else if (o.hat === 'casco') {
+    ctx.fillStyle = '#f5bd2e'; ctx.beginPath(); ctx.arc(x, hy - 3, 13.5, Math.PI, 0); ctx.fill(); ell(x, hy - 3, 17, 3.5);
+    ctx.fillStyle = '#e0a516'; rr(x - 2.5, hy - 16, 5, 13, 2.5);
   } else if (o.hat === 'gorra') {
     ctx.fillStyle = o.cap || '#3aa35b'; ctx.beginPath(); ctx.arc(x, hy - 3, 12.5, Math.PI, 0); ctx.fill(); ell(x + d * 9, hy - 3, 8, 3);
   }
@@ -2653,7 +2755,7 @@ function render() {
   L.push([P.y, () => {
     if (P.inv > 0 && Math.floor(time * 16) % 2) ctx.globalAlpha = .45;
     if (done('horca') && CH()) { ctx.save(); ctx.translate(P.x - P.dir * 14, P.y - 26); ctx.scale(-P.dir, 1); ctx.rotate(P.swing > 0 ? -1.6 * Math.sin(P.swing / .25 * Math.PI) : -.25); drawItem('horca', 0, -6, 1.5); ctx.restore() }
-    drawChar(P.x, P.y, {k: 'humano', shirt: '#d9534f', overall: '#3b6fb6', hat: 'paja'}, P.moving, P.dir);
+    drawChar(P.x, P.y, {k: 'humano', shirt: '#d9534f', overall: COLS[BOOK.col] || COLS.azul, hat: BOOK.hat}, P.moving, P.dir);
     if (CH() && S.eatT > 0) { ctx.fillStyle = 'rgba(59,42,26,.7)'; circ(P.x + 26, P.y - 62, 12); ctx.strokeStyle = '#ff8fa3'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(P.x + 26, P.y - 62, 9, -Math.PI / 2, -Math.PI / 2 + S.eatT / EAT_T * Math.PI * 2); ctx.stroke() }
     ctx.globalAlpha = 1;
     if ((drought() || Object.keys(S.fire).length) && done('pozo')) { drawItem('regadera', P.x + P.dir * 20, P.y - 12, 1); ctx.fillStyle = 'rgba(59,42,26,.8)'; rr(P.x - 20, P.y + 8, 40, 7, 3.5); ctx.fillStyle = '#5bb4f0'; rr(P.x - 19, P.y + 9, 38 * S.water / WATER_MAX, 5, 2.5) }
@@ -2811,6 +2913,9 @@ document.getElementById('deck').addEventListener('click', openDeck);
 document.getElementById('deckBack').addEventListener('click', closeDeck);
 addEventListener('keydown', e => { if ((e.key === 'q' || e.key === 'Q') && playing) dumpStack() });
 document.getElementById('recBtn').addEventListener('click', () => openRecords('intro'));
+document.getElementById('bookBtn').addEventListener('click', openBook);
+document.getElementById('bookBack').addEventListener('click', () => { document.getElementById('book').hidden = true; document.getElementById('intro').hidden = false });
+updBookBtn();
 document.getElementById('deadRec').addEventListener('click', () => openRecords('dead'));
 document.getElementById('endRec').addEventListener('click', () => openRecords('end'));
 document.getElementById('recBack').addEventListener('click', () => { document.getElementById('recs').hidden = true; document.getElementById(recFrom).hidden = false });
@@ -2841,6 +2946,9 @@ function showStars() {
 function showEnd() {
   showStars();
   const ul = document.getElementById('stats'); ul.textContent = '';
+  bookNew = [];
+  if (!CH()) { bookGet('winN'); if (starsFor() >= 3) bookGet('star3') } else if (RG()) bookGet('winR'); else bookGet('winC');
+  { const e = document.getElementById('endBook'); e.hidden = !bookNew.length; e.textContent = bookNew.length ? tr('bookEnd')(bookNew.map(r => tr('bookR')[r]).join(', ')) : '' }
   const scb = document.getElementById('score'); if (CH()) { const r = saveRecord(true); if (r) showScore(scb, r) } else scb.textContent = '';
   document.getElementById('endRec').hidden = !CH();
   const rows = [[tr('stTime'), fmtT(S.endT || S.playT || 0)], [tr('stEarned'), S.earned || 0], [tr('stServed'), S.served || 0], [tr('stRides'), S.rides || 0],
