@@ -73,6 +73,8 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #alert.blue{background:#5b8fd6;color:#fff}
 #alert.sun{background:#f5bd2e}
 #alert[hidden]{display:none}
+#m.bump{display:inline-block;animation:mBump .25s ease-out}
+@keyframes mBump{0%{transform:scale(1)}40%{transform:scale(1.25)}100%{transform:scale(1)}}
 @keyframes pop{0%{transform:translateX(-50%) scale(.6);opacity:0}100%{transform:translateX(-50%) scale(1);opacity:1}}
 #dead h1{color:#d9534f;font-size:38px}
 .card.wide{max-width:640px}
@@ -347,7 +349,7 @@ function updBelts(dt) {
     const L2 = beltLen(b), items = belt.filter(o => o.b === b).sort((a, c) => c.d - a.d);
     items.forEach((o, i) => {
       const lim = i ? items[i - 1].d - BELT_GAP : L2; o.d = Math.min(lim, o.d + BELT_SP * dt);
-      if (!i && o.d >= L2 - .5 && S.shelf[o.it] < shelfMax()) { S.shelf[o.it]++; belt.splice(belt.indexOf(o), 1); const p = beltPos(b, L2); fly(o.it, p.x, p.y - 8, () => crate(o.it), .3) }
+      if (!i && o.d >= L2 - .5 && S.shelf[o.it] < shelfMax()) { S.shelf[o.it]++; { const cr = crate(o.it); pop(cr.x, cr.y, '#fff', 22); snd('belt', 660, .05, 'triangle', .03) } belt.splice(belt.indexOf(o), 1); const p = beltPos(b, L2); fly(o.it, p.x, p.y - 8, () => crate(o.it), .3) }
     });
   }
   // the dairy sends its cheese down the belt
@@ -482,7 +484,7 @@ const TXT = {
     stTime: 'Tiempo de juego', stEarned: 'Monedas ganadas', stServed: 'Vecinos atendidos', stRides: 'Paseos en la hípica', keep: 'Seguir jugando', newFarm: 'Nueva granja',
     prod: {trigo: 'Trigo', zanahoria: 'Zanahorias', huevo: 'Huevos', leche: 'Leche', queso: 'Queso'}, sold: n => n + ' vendidos', gSave: r => 'Ahorra para la Gran Feria (' + r + ')',
     normal: 'Modo normal', challenge: 'Modo desafío', soon: 'Próximamente', language: 'Idioma',
-    controls: 'Móvil: arrastra el dedo para moverte · PC: WASD o flechas',
+    controls: 'Móvil: arrastra el dedo para moverte · PC: WASD o flechas', hintTouch: 'Arrastra el dedo para moverte', hintKeys: 'Muévete con WASD o las flechas',
     askTitle: '¿Empezar una granja nueva?', askText: 'Perderás las monedas y todo lo desbloqueado.', cancel: 'Cancelar', reset: 'Reiniciar',
     menu: 'Menú', sound: 'Sonido', restart: 'Reiniciar partida',
     pad_campo2: 'Campo de trigo', pad_zanahoria: 'Huerto de zanahorias', pad_mochila: 'Mochila grande',
@@ -551,7 +553,7 @@ const TXT = {
     stTime: 'Play time', stEarned: 'Coins earned', stServed: 'Neighbours served', stRides: 'Stable rides', keep: 'Keep playing', newFarm: 'New farm',
     prod: {trigo: 'Wheat', zanahoria: 'Carrots', huevo: 'Eggs', leche: 'Milk', queso: 'Cheese'}, sold: n => n + ' sold', gSave: r => 'Save up for the Great Fair (' + r + ')',
     normal: 'Normal mode', challenge: 'Challenge mode', soon: 'Coming soon', language: 'Language',
-    controls: 'Phone: drag your finger to move · PC: WASD or arrow keys',
+    controls: 'Phone: drag your finger to move · PC: WASD or arrow keys', hintTouch: 'Drag your finger to move', hintKeys: 'Move with WASD or the arrow keys',
     askTitle: 'Start a new farm?', askText: 'You will lose your coins and everything you unlocked.', cancel: 'Cancel', reset: 'Restart',
     menu: 'Menu', sound: 'Sound', restart: 'Restart game',
     pad_campo2: 'Wheat field', pad_zanahoria: 'Carrot patch', pad_mochila: 'Big backpack',
@@ -633,7 +635,7 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 
 // ---------- state ----------
 let S, P, tiles = [], cust = [], queue = [], helpers = [], hens = [], cows = [], dairyT = 0, riders = [], rqueue = [], horses = [], rspawnT = 3;
-let flyers = [], floats = [], confetti = [], wolves = [], crows = [], coon = null, taxman = null, bolt = null, boars = [], hail = [], bear = null, order = null, moles = [], drops = [], swarms = [], dog = null, keeper = null;
+let pops = [], flyers = [], floats = [], confetti = [], wolves = [], crows = [], coon = null, taxman = null, bolt = null, boars = [], hail = [], bear = null, order = null, moles = [], drops = [], swarms = [], dog = null, keeper = null;
 let mode = 'normal', spawnT = 1, padT = 0, padLock = false, cd = {h: 0, d: 0, c: 0, p: 0, e: 0, m: 0, q: 0, k: 0, cash: 0, f: 0, hc: 0, atk: 0, w: 0, ext: 0}, time = 0, saveT = 0, playing = false;
 const fresh = () => ({money: 0, coins: 0, done: [], paid: {}, shelf: {trigo: 0, zanahoria: 0, huevo: 0, leche: 0, queso: 0}, stack: [], px: 600, py: 520, tray: 0, fin: false, milk: 0, dIn: 0, dOut: 0, made: 0, milked: 0, taken: 0, lv: {}, hay: 0, hcoins: 0, rides: 0, playT: 0, endT: 0, earned: 0, served: 0, sold: {},
   hp: HP_MAX, ct: 0, regT: 0, water: 0, hens: 3, henT: 0, flood: 0, kills: 0, rotten: 0, ev: {wolfT: 180, wave: 0, wthT: rnd(270, 420), wthK: Math.random() < .5 ? 'sun' : 'rain', cur: null, storms: 0, crowT: rnd(240, 600), crowN: 0, coonT: rnd(300, 660), taxT: 480, taxN: 0, boltT: 8, boarT: rnd(540, 900), boarN: 0, bugT: rnd(360, 720), bugN: 0, spreadT: 5, ladyT: 2.5, hailT: 0}, fire: {}, taxPaid: 0, cause: ''});
@@ -672,7 +674,7 @@ function start(d) {
   P = {x: S.px, y: S.py, dir: 1, moving: false, pend: 0};
   tiles = [];
   FIELDS.forEach(f => { for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) tiles.push({f, x: f.cx + (i - 1) * TS, y: f.cy + (j - 1) * TS, g: 1, wet: false, rot: 0}) });
-  cust = []; queue = []; belt = []; rainbow = 0; merchant = null; flyers = []; floats = []; confetti = []; wolves = []; crows = []; coon = null; taxman = null; bolt = null; boars = []; hail = []; bear = null; order = null; moles = []; drops = []; swarms = []; dog = null; keeper = null;
+  cust = []; queue = []; belt = []; rainbow = 0; merchant = null; flyers = []; floats = []; pops = []; confetti = []; alertQ = []; wolves = []; crows = []; coon = null; taxman = null; bolt = null; boars = []; hail = []; bear = null; order = null; moles = []; drops = []; swarms = []; dog = null; keeper = null;
   S.fire = S.fire || {};
   helpers = Object.keys(HELPERS).filter(done).map(makeHelper);
   hens = done('gallinero') ? makeHens(CH() ? S.hens : henMax()) : [];
@@ -721,6 +723,7 @@ function inputVec() {
 // ---------- helpers ----------
 function fly(item, x0, y0, to, d = .35, s = 1, done) { flyers.push({item, x0, y0, to, t: 0, d, s, done}) }
 function float(txt, x, y, col = '#fff') { floats.push({txt, x, y, t: 0, col}) }
+function pop(x, y, col = '#ffe58a', r = 34) { if (pops.length < 30) pops.push({x, y, col, r, t: 0}) }
 function burst(x, y) { const C = ['#f5bd2e', '#e0662e', '#5b8fd6', '#e889b5', '#7cc35a', '#fff']; for (let i = 0; i < 40; i++) confetti.push({x, y, vx: rnd(-160, 160), vy: rnd(-300, -80), c: C[i % 6], t: 0, r: rnd(0, 6)}) }
 function moveTo(o, tx, ty, sp, dt) {
   const dx = tx - o.x, dy = ty - o.y, l = Math.hypot(dx, dy);
@@ -763,7 +766,7 @@ function update(dt) {
   for (const k in cd) cd[k] -= dt;
   // player
   const v = inputVec();
-  P.moving = Math.hypot(v.x, v.y) > .05;
+  P.moving = Math.hypot(v.x, v.y) > .05; if (P.moving) S.moved = 1;
   const mud = CH() && S.flood > .5 && FIELDS.some(f => fieldOn(f) && Math.abs(P.x - f.cx) < 82 && Math.abs(P.y - f.cy) < 82) ? .7 : 1;
   if (P.kb) { P.x += P.kb.x * dt * 6; P.y += P.kb.y * dt * 6; P.kb.x *= .85; P.kb.y *= .85; if (Math.hypot(P.kb.x, P.kb.y) < 5) P.kb = null }
   P.x += v.x * speed() * mud * dt; P.y += v.y * speed() * mud * dt;
@@ -916,6 +919,7 @@ function update(dt) {
   // fx
   for (const f of flyers) { f.t += dt; if (f.t >= f.d && !f.fin) { f.fin = true; f.done?.() } }
   flyers = flyers.filter(f => !f.fin);
+  for (const p of pops) p.t += dt; pops = pops.filter(p => p.t < .45);
   for (const f of floats) { f.t += dt; f.y -= 30 * dt }
   floats = floats.filter(f => f.t < 1.3);
   for (const p of confetti) { p.t += dt; p.vy += 520 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.r += dt * 8 }
@@ -934,7 +938,7 @@ function unlock(p) {
   if (p.up) {
     S.lv = {...(S.lv || {}), [p.k]: lv(p.k) + 1}; delete S.paid[p.id]; padLock = true;
     burst(p.x, p.y); fanfare(); float(tr('levelUp')(tr('up_' + p.k), p.level), p.x, p.y - 50, '#ffe58a');
-  if (AUTO[p.k] && autoOn(p.k)) setTimeout(() => { if (playing) showAlert(tr('aAuto')[p.k], 'sun') }, 800);
+  if (AUTO[p.k] && autoOn(p.k)) { setTimeout(() => { if (playing) { showAlert(tr('aAuto')[p.k], 'sun'); burst(P.x, P.y - 40); fanfare() } }, 800); for (let k = 0; k < 3; k++) setTimeout(() => pop(p.x, p.y, '#7cc35a', 70), k * 140) }
   if (p.k === 'gallinero' && lv('gallinero') === 1) { const add = henMax() - (CH() ? S.hens : hens.length); if (CH()) S.hens += add; hens.push(...makeHens(add)) }
     saveLS(); updHud(); return;
   }
@@ -990,6 +994,7 @@ function updCustomer(c, dt) {
       if (amt) for (let k = 0; k < Math.min(6, amt); k++) setTimeout(() => fly('moneda', c.x, c.y - 30, () => CS, .35, .8), k * 60);
       float(giveUp ? tr('noStock') : tr('thanks')[Math.random() * 5 | 0], c.x, c.y - 75);
       snd('pay', 880, .12, 'sine', .06, 1.5);
+      if (amt >= 60 || rainbow > 0 && amt) { pop(c.x, c.y - 40, rainbow > 0 ? '#e889b5' : '#ffe58a', 44); setTimeout(() => snd('pay2', 1320, .14, 'sine', .05, 1.3), 90) }
       c.st = 'out'; queue.splice(i, 1);
       const out = Math.random() < .5 ? -60 : W + 60;
       c.wp = [{x: 600, y: 95}, {x: out, y: 95}];
@@ -1112,7 +1117,13 @@ function updBarnHelper(h, dt) {
 // ---------- challenge mode ----------
 let alertT = null;
 const alertEl = document.getElementById('alert');
-function showAlert(txt, cls) { alertEl.textContent = txt; alertEl.className = cls; alertEl.hidden = false; clearTimeout(alertT); alertT = setTimeout(() => alertEl.hidden = true, 3500) }
+let alertQ = [], alertAt = 0;
+function showAlert(txt, cls) { // alerts wait their turn instead of covering each other
+  const now = performance.now() / 1000;
+  if (!alertEl.hidden && now - alertAt < 2.2) { if (alertEl.textContent !== txt && !alertQ.some(a => a[0] === txt)) { alertQ.push([txt, cls]); if (alertQ.length > 3) alertQ.shift() } return }
+  alertShow(txt, cls);
+}
+function alertShow(txt, cls) { alertEl.textContent = txt; alertEl.className = cls; alertEl.hidden = false; alertAt = performance.now() / 1000; clearTimeout(alertT); alertT = setTimeout(() => { if (alertQ.length && playing) setTimeout(() => alertShow(...alertQ.shift()), 0); else { alertQ = []; alertEl.hidden = true } }, alertQ.length ? 2400 : 3500) }
 function howl() { if (!ac || muted) return; snd('howl', 300, .9, 'sine', .06, 2.2); setTimeout(() => snd('howl2', 340, .8, 'sine', .05, 1.9), 500) }
 function spawnWolves(n, hp, black = 0) {
   const base = Math.random() * 6.28;
@@ -1803,7 +1814,8 @@ function updClock(force) {
   const sk2 = (CH() ? season() : -1) + tr('seasons')[0];
   if (force || seaEl.dataset.k !== sk2) { const k = CH() ? season() : -1; seaEl.dataset.k = sk2; seaEl.hidden = k < 0; if (k >= 0) { seaEl.textContent = tr('seasons')[k]; seaEl.style.background = SEA_C[k] } }
   const t = Math.floor(CH() ? S.ct || 0 : (done('feria') ? S.endT : S.playT) || 0), v = (t >= 3600 ? Math.floor(t / 3600) + ':' + String(Math.floor(t / 60) % 60).padStart(2, '0') : Math.floor(t / 60)) + ':' + String(t % 60).padStart(2, '0'); if (clockEl.textContent !== v) clockEl.textContent = v }
-function updHud() { drawDeck(); mEl.textContent = S.money; hpEl.hidden = !CH(); if (CH() && hpEl.children && hpEl.children.length) { const mx = hpMax(); while (hpEl.children.length < mx) hpEl.append(hpEl.children[0].cloneNode(true)); while (hpEl.children.length > mx) hpEl.lastElementChild.remove() } if (CH()) [...hpEl.children].forEach((h, i) => h.classList.toggle('off', i >= S.hp)) }
+let lastM = 0;
+function updHud() { drawDeck(); if (S.money > lastM + 0) { mEl.classList.remove('bump'); void mEl.offsetWidth; mEl.classList.add('bump') } lastM = S.money; mEl.textContent = S.money; hpEl.hidden = !CH(); if (CH() && hpEl.children && hpEl.children.length) { const mx = hpMax(); while (hpEl.children.length < mx) hpEl.append(hpEl.children[0].cloneNode(true)); while (hpEl.children.length > mx) hpEl.lastElementChild.remove() } if (CH()) [...hpEl.children].forEach((h, i) => h.classList.toggle('off', i >= S.hp)) }
 function updGoal() {
   const dEl = document.getElementById('dump'), noDump = !S.stack.length; if (dEl.hidden !== noDump) dEl.hidden = noDump;
   const nextPad = pads().find(p => !done(p.id)), cap = capacity();
@@ -2654,6 +2666,7 @@ function render() {
     const e = q * q * (3 - 2 * q);
     drawItem(f.item, f.x0 + (to.x - f.x0) * e, f.y0 + (to.y - f.y0) * e - Math.sin(q * Math.PI) * 40, f.s);
   }
+  for (const p of pops) { const k = p.t / .45; ctx.globalAlpha = 1 - k; ctx.strokeStyle = p.col; ctx.lineWidth = 5 * (1 - k) + 1; ctx.beginPath(); ctx.arc(p.x, p.y, p.r * (.3 + k), 0, 7); ctx.stroke(); ctx.globalAlpha = 1 }
   for (const f of floats) { ctx.globalAlpha = Math.min(1, 2.6 - f.t * 2); label(f.txt, f.x, f.y, 14, 'rgba(59,42,26,.85)', f.col); ctx.globalAlpha = 1 }
   for (const p of confetti) { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.fillStyle = p.c; ctx.fillRect(-4, -2.5, 8, 5); ctx.restore() }
 
@@ -2680,9 +2693,25 @@ function render() {
   }
   if (CH() && playing) drawThreats();
   // goal arrow
+  if (playing && !S.moved && (S.playT || 0) < 90) { // how to move, until the first step
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const b = Math.sin(time * 4) * 4;
+    label(tr(matchMedia('(pointer: coarse)').matches ? 'hintTouch' : 'hintKeys'), (P.x - cam.x) * scale, (P.y - cam.y) * scale - 95 * scale + b, 15, '#f5bd2e', '#3b2a1a');
+  }
   if (goalT && goalT.x != null) {
     const sx = (goalT.x - cam.x) * scale, sy = (goalT.y - cam.y) * scale, m = 50;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (!done('ayudante') && S.moved) { // first minutes: a dotted path from the farmer to the target and a ring on it
+      const px = (P.x - cam.x) * scale, py = (P.y - cam.y) * scale, d = Math.hypot(sx - px, sy - py);
+      if (d > 70 * scale) {
+        ctx.save(); ctx.globalAlpha = .75; ctx.strokeStyle = '#fffaf0'; ctx.lineWidth = 5 * scale; ctx.lineCap = 'round';
+        ctx.setLineDash([2, 16 * scale]); ctx.lineDashOffset = -time * 40 * scale;
+        const k0 = 40 * scale / d, k1 = 1 - 45 * scale / d;
+        ctx.beginPath(); ctx.moveTo(px + (sx - px) * k0, py + (sy - py) * k0); ctx.lineTo(px + (sx - px) * k1, py + (sy - py) * k1); ctx.stroke(); ctx.restore();
+      }
+      const rr2 = (34 + Math.sin(time * 5) * 5) * scale;
+      ctx.save(); ctx.globalAlpha = .8; ctx.strokeStyle = '#f5bd2e'; ctx.lineWidth = 4 * scale; ctx.beginPath(); ctx.arc(sx, sy, rr2, 0, 7); ctx.stroke(); ctx.restore();
+    }
     if (sx < m || sx > cw - m || sy < m + 60 || sy > ch - m) {
       const cx = cw / 2, cy = ch / 2, a = Math.atan2(sy - cy, sx - cx);
       const ex = clamp(sx, m, cw - m), ey = clamp(sy, m + 60, ch - m);
