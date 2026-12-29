@@ -226,10 +226,10 @@ const UPS = [
   {k: 'mochila', icon: 'mochila', x: 98, y: 250, prices: [250, 500, 900]},
   {k: 'velocidad', icon: 'botas', x: 206, y: 250, prices: [200, 450, 800]},
   {k: 'puesto', icon: 'puesto', x: 314, y: 250, prices: [300, 600, 1000]},
-  {k: 'cultivos', icon: 'cultivo', x: 422, y: 250, prices: [350, 700, 1200]},
-  {k: 'ayudantes', icon: 'ayudante', x: 98, y: 390, prices: [300, 600, 1300], req: 'ayudante'},
-  {k: 'gallinero', icon: 'huevo', x: 206, y: 390, prices: [250, 550, 1000], req: 'gallinero'},
-  {k: 'establo', icon: 'leche', x: 314, y: 390, prices: [350, 700, 1300], req: 'vacas'},
+  {k: 'cultivos', icon: 'cultivo', x: 422, y: 250, prices: [350, 650, 800]},
+  {k: 'ayudantes', icon: 'ayudante', x: 98, y: 390, prices: [300, 550, 850], req: 'ayudante'},
+  {k: 'gallinero', icon: 'huevo', x: 206, y: 390, prices: [250, 500, 750], req: 'gallinero'},
+  {k: 'establo', icon: 'leche', x: 314, y: 390, prices: [350, 650, 850], req: 'vacas'},
 ];
 // the last level of these upgrades automates something (belts, egg chute, milk pipe, sprinklers)
 const AUTO = {ayudantes: 1, gallinero: 1, establo: 1, cultivos: 1};
@@ -403,8 +403,8 @@ const PADS = [
   {id: 'ayudante2', price: 700, x: 960, y: 580, icon: 'ayudante2'},
   {id: 'hipica', price: 800, x: 1230, y: 620, icon: 'caballo'},
   {id: 'cajero', price: 900, x: 900, y: 400, icon: 'cajero'},
-  {id: 'lechero', price: 1200, x: 210, y: 800, icon: 'lechero'},
-  {id: 'feria', price: 5000, x: 1015, y: 245, icon: 'feria'},
+  {id: 'lechero', price: 600, x: 210, y: 800, icon: 'lechero'},
+  {id: 'feria', get price() { return mode === 'rogue' ? 18000 : mode === 'chal' ? 13000 : 11000 }, x: 1015, y: 245, icon: 'feria'}, // the card bonuses make the roguelite economy faster
 ];
 const HELPERS = {
   ayudante: {kind: 'trigo', cap: '#3aa35b', home: {x: 190, y: 650}, dx: -30},
@@ -419,11 +419,11 @@ const HIVES = [[1110, 945], [1200, 1010], [1290, 945]], KENNEL = {x: 1250, y: 27
 const CAT = {x: 530, y: 550}, LANTERNS = [[690, 290], [290, 470], [920, 500], [540, 870], [1080, 690], [300, 330]];
 const BUGHOUSE = {x: 520, y: 775}, SCARE = {x: 640, y: 640}, ROD = {x: 770, y: 225}, TAXSPOT = {x: 520, y: 275};
 const CH_PADS = [{id: 'horca', price: 2, x: 720, y: 500, icon: 'horca'}, PADS[0], {id: 'pozo', price: 40, x: WELL.x, y: WELL.y, icon: 'regadera'}, ...PADS.slice(1, 7),
-  {id: 'espantapajaros', price: 300, x: SCARE.x, y: SCARE.y, icon: 'espantapajaros'}, PADS[7], {id: 'mariquitas', price: 400, x: BUGHOUSE.x, y: BUGHOUSE.y, icon: 'mariquita'},
+  {id: 'espantapajaros', price: 300, x: SCARE.x, y: SCARE.y, icon: 'espantapajaros'}, PADS[7], PADS[11], {id: 'mariquitas', price: 400, x: BUGHOUSE.x, y: BUGHOUSE.y, icon: 'mariquita'},
   {id: 'gato', price: 350, x: CAT.x, y: CAT.y, icon: 'gato'}, {id: 'pastor', price: 400, x: KENNEL.x, y: KENNEL.y, icon: 'perro'}, {id: 'horcaHierro', price: 350, x: 1000, y: 470, icon: 'horcaHierro'}, {id: 'correas', price: 450, x: 1110, y: 345, icon: 'correas'},
   PADS[8], PADS[9], {id: 'colmenas', price: 500, x: 1200, y: 975, icon: 'colmena'}, {id: 'pararrayos', price: 600, x: ROD.x, y: ROD.y, icon: 'pararrayos'}, {id: 'farolillos', price: 550, x: 1000, y: 880, icon: 'farolillo'},
   {id: 'apicultor', price: 450, x: KEEPER.x, y: KEEPER.y, icon: 'apicultor'},
-  PADS[10], {id: 'invernadero', price: 900, x: 1010, y: 760, icon: 'invernadero'}, ...PADS.slice(11)];
+  PADS[10], {id: 'invernadero', price: 900, x: 1010, y: 760, icon: 'invernadero'}, PADS[12]];
 // buildings a lightning bolt can set on fire (r = how close you must be to put it out)
 const BUILD = {puesto: {x: 600, y: 335, r: 130}, gallinero: {x: 800, y: 745, r: 95}, vacas: {x: 400, y: 900, r: 95}, queseria: {x: 650, y: 925, r: 95}, hipica: {x: 1230, y: 440, r: 95}};
 // seasons (challenge): spring 0-15 min, summer 15-30, autumn 30-45, winter from 45
@@ -456,9 +456,9 @@ const cardN = id => RG() && S && S.cards ? S.cards.filter(c => c === id).length 
 const famN = fm => RG() && S && S.cards ? S.cards.filter(c => CARDS[c] && CARDS[c].f === fm).length + cardN('trebol') : 0;
 const famLv = fm => { const n = famN(fm); return n >= 5 ? 2 : n >= 3 ? 1 : 0 };
 const hpMax = () => HP_MAX + cardN('corazon') - cardN('cristal') + 2 * cardN('roble') + (famLv('defensa') >= 1 ? 1 : 0);
-const atkMul = () => Math.pow(.7, cardN('rapida')) * (famLv('caza') >= 2 ? .75 : 1);
+const atkMul = () => Math.pow(.7, cardN('rapida')) * (famLv('caza') >= 2 ? .85 : 1);
 const priceMul = () => 1 + .25 * cardN('precios') + .5 * cardN('lobo') + cardN('oro') + (famLv('comercio') >= 1 ? .2 : 0);
-const wolfCoin = () => 5 + 10 * cardN('cazador') + 20 * cardN('alfa') + (famLv('caza') >= 2 ? 10 : 0);
+const wolfCoin = () => 5 + 10 * cardN('cazador') + 20 * cardN('alfa') + (famLv('caza') >= 2 ? 5 : 0);
 const DMG = () => (done('horcaHierro') ? 2 : 1) + cardN('afilada') + 2 * cardN('cristal') + (famLv('caza') >= 1 ? 1 : 0);
 // bosses: fixed events at 20:00 (alpha wolf), 35:00 (stormy night) and 50:00 (bear)
 const BOSS_T = [1200, 2100, 3000];
@@ -467,7 +467,8 @@ const ORDER = {x: 430, y: 400}, ORDER_N = {trigo: 14, zanahoria: 10, huevo: 8, q
 // food eaten at the stand to heal 1 heart: [product, how many], cheapest first
 const FOOD = [['zanahoria', 2], ['huevo', 2], ['leche', 2], ['queso', 1]], EAT_T = 2, FULL_T = 20;
 const CH = () => mode === 'chal' || mode === 'rogue', RG = () => mode === 'rogue';
-const pads = () => CH() ? CH_PADS : PADS;
+const N_PADS = [...PADS.slice(0, 8), PADS[11], ...PADS.slice(8, 11), PADS[12]]; // the barn helper comes right after the dairy
+const pads = () => CH() ? CH_PADS : N_PADS;
 const SPECIES = [
   {n: 'Rita', k: 'mapache', shirt: '#5b8fd6'}, {n: 'Bruno', k: 'oso', shirt: '#d9534f'},
   {n: 'Lola', k: 'conejo', shirt: '#e889b5'}, {n: 'Zuri', k: 'zorro', shirt: '#3fa58a'},
@@ -533,7 +534,7 @@ const TXT = {
     rogueMode: 'Desafío roguelite', rogueTag: 'Cartas de mejora', cardTitle: 'Elige una carta', cardSub: 'Se queda contigo toda la partida', cardPact: 'Pacto', cardBuff: 'Mejora', cardsOwned: 'Cartas', shieldUp: '¡Armadura de paja!', vampUp: '¡Comelobos! +1 corazón', recTabChal: 'Desafío', recTabRogue: 'Roguelite',
     rarity: {c: 'Común', r: 'Rara', l: 'Legendaria', p: 'Pacto'}, fams: {caza: 'Caza', cosecha: 'Cosecha', defensa: 'Defensa', comercio: 'Comercio'}, famAll: 'Todas las familias', bonusNew: '¡bonus!',
     famUp: (f, l) => '¡Bonus de ' + f + (l > 1 ? ' nivel 2' : '') + ' activado!', oakUp: 'Corazón de roble: +1', deckTitle: 'Tus cartas', deckBack: 'Seguir jugando',
-    famBonus: {caza: ['+1 de daño con la horca', 'Golpeas un 25 % más rápido y cada lobo da +10'], cosecha: ['Cultivos un 25 % más rápidos y +4 de mochila', 'Corres un 15 % más y los cultivos crecen otro 25 %'], defensa: ['+1 corazón máximo', 'Armadura: bloquea un golpe cada 30 s'], comercio: ['Vendes un 20 % más caro y los impuestos bajan un 20 %', '+60 monedas cada minuto']},
+    famBonus: {caza: ['+1 de daño con la horca', 'Golpeas un 15 % más rápido y cada lobo da +5'], cosecha: ['Cultivos un 25 % más rápidos y +4 de mochila', 'Corres un 10 % más y los cultivos crecen otro 15 %'], defensa: ['+1 corazón máximo', 'Armadura: bloquea un golpe cada 45 s'], comercio: ['Vendes un 20 % más caro y los impuestos bajan un 20 %', '+40 monedas cada minuto']},
     cards: {alfa: ['Aullido del alfa', 'Las manadas traen un lobo menos y cada lobo da +20 monedas'], eterna: ['Cosecha eterna', 'Los cultivos crecen un 60 % más rápido y +10 de mochila'], espinas: ['Valla de espinos', 'El lobo que te muerde sale despedido y tarda 4 s en volver'], roble: ['Corazón de roble', '+2 corazones máximos y recuperas 1 cada 90 s'], oro: ['Lluvia de oro', 'Vendes el doble y cada inclemencia te da 100 monedas'], trebol: ['Trébol de cuatro hojas', 'Cuenta para las 4 familias'],
       corazon: ['Corazón extra', '+1 corazón máximo y te cura uno'], afilada: ['Horca afilada', '+1 de daño con la horca'], rapida: ['Golpe veloz', 'Golpeas un 30 % más rápido'], ligera: ['Botas aladas', 'Corres un 15 % más rápido'], mochila: ['Bolsillos extra', '+6 de capacidad en la mochila'],
       apetito: ['Buen apetito', 'Puedes volver a comer a los 10 s (en vez de 20)'], precios: ['Mercado alegre', 'Lo que vendes en el puesto vale un 25 % más'], cazador: ['Cazarrecompensas', 'Cada lobo da 15 monedas (en vez de 5)'], abono: ['Abono mágico', 'Los cultivos crecen un 25 % más rápido'],
@@ -602,7 +603,7 @@ const TXT = {
     rogueMode: 'Roguelite challenge', rogueTag: 'Upgrade cards', cardTitle: 'Pick a card', cardSub: 'It stays with you for the whole run', cardPact: 'Pact', cardBuff: 'Upgrade', cardsOwned: 'Cards', shieldUp: 'Straw armour!', vampUp: 'Wolf eater! +1 heart', recTabChal: 'Challenge', recTabRogue: 'Roguelite',
     rarity: {c: 'Common', r: 'Rare', l: 'Legendary', p: 'Pact'}, fams: {caza: 'Hunting', cosecha: 'Harvest', defensa: 'Defence', comercio: 'Trade'}, famAll: 'All families', bonusNew: 'bonus!',
     famUp: (f, l) => f + ' bonus' + (l > 1 ? ' level 2' : '') + ' unlocked!', oakUp: 'Oak heart: +1', deckTitle: 'Your cards', deckBack: 'Keep playing',
-    famBonus: {caza: ['+1 pitchfork damage', 'You hit 25% faster and each wolf gives +10'], cosecha: ['Crops grow 25% faster and +4 backpack', 'You run 15% faster and crops grow another 25%'], defensa: ['+1 max heart', 'Armour: blocks one hit every 30 s'], comercio: ['You sell 20% dearer and taxes drop 20%', '+60 coins every minute']},
+    famBonus: {caza: ['+1 pitchfork damage', 'You hit 15% faster and each wolf gives +5'], cosecha: ['Crops grow 25% faster and +4 backpack', 'You run 10% faster and crops grow another 15%'], defensa: ['+1 max heart', 'Armour: blocks one hit every 45 s'], comercio: ['You sell 20% dearer and taxes drop 20%', '+40 coins every minute']},
     cards: {alfa: ['Alpha howl', 'Packs bring one wolf fewer and each wolf gives +20 coins'], eterna: ['Endless harvest', 'Crops grow 60% faster and +10 backpack'], espinas: ['Thorn fence', 'A wolf that bites you is flung away and takes 4 s to come back'], roble: ['Oak heart', '+2 max hearts and you heal 1 every 90 s'], oro: ['Golden rain', 'You sell for double and each bad-weather spell gives 100 coins'], trebol: ['Four-leaf clover', 'Counts for all 4 families'],
       corazon: ['Extra heart', '+1 max heart and heals one'], afilada: ['Sharp pitchfork', '+1 pitchfork damage'], rapida: ['Quick strike', 'You hit 30% faster'], ligera: ['Winged boots', 'You run 15% faster'], mochila: ['Extra pockets', '+6 backpack capacity'],
       apetito: ['Big appetite', 'You can eat again after 10 s (instead of 20)'], precios: ['Happy market', 'Everything sold at the stand is worth 25% more'], cazador: ['Bounty hunter', 'Each wolf gives 15 coins (instead of 5)'], abono: ['Magic fertiliser', 'Crops grow 25% faster'],
@@ -642,12 +643,12 @@ const frosty = () => CH() && S.ev.cur && S.ev.cur.k === 'frost' && !done('invern
 const burning = k => CH() && S.fire && S.fire[k] > 0;
 const windy = () => CH() && S.ev.cur && S.ev.cur.k === 'wind', foggy = () => CH() && S.ev.cur && S.ev.cur.k === 'fog';
 const bearOn = () => !!bear && bear.st !== 'dead' && bear.st !== 'flee';
-const wolfHp = () => S.ev.wave >= 1 ? 3 : 2, nBlack = () => S.ct > 2400 ? 2 : S.ct > 1500 ? 1 : 0;
+const wolfHp = () => (S.ev.wave >= 1 ? 3 : 2) + (RG() && S.ct > 900 ? 1 : 0), nBlack = () => S.ct > 2400 ? 2 : S.ct > 1500 ? 1 : 0;
 const bossBusy = T => { const nb = BOSS_T[S.ev.boss || 0]; return !!S.ev.night || !!bear || wolves.some(w => (w.alpha || w.big) && w.st !== 'dead' && w.st !== 'flee') || (nb !== undefined && nb - T < 75) };
 const wolvesOn = () => bearOn() || wolves.some(w => w.st !== 'dead' && w.st !== 'flee') || boars.some(b => b.st !== 'dead' && b.st !== 'flee');
 const lv = k => (S.lv && S.lv[k]) || 0;
 const capacity = () => (done('mochila') ? 16 + 4 * lv('mochila') : 8) + 6 * cardN('mochila') + 10 * cardN('eterna') + (famLv('cosecha') >= 1 ? 4 : 0);
-const speed = () => (done('botas') ? 300 + 20 * lv('velocidad') : 215) * (1 + .15 * cardN('ligera') + .25 * cardN('prisa') + (famLv('cosecha') >= 2 ? .15 : 0));
+const speed = () => (done('botas') ? 300 + 20 * lv('velocidad') : 215) * (1 + .15 * cardN('ligera') + .25 * cardN('prisa') + (famLv('cosecha') >= 2 ? .1 : 0));
 const shelfMax = () => 20 + 10 * lv('puesto');
 const growMul = () => 1 - .15 * Math.min(2, lv('cultivos')); // the 3rd level brings sprinklers instead
 function upgradePads() {
@@ -780,7 +781,7 @@ function update(dt) {
       const spr = autoOn('cultivos') && !broken('spr' + FIELDS.indexOf(t.f));
       if (spr && drought() && !t.wet && t.g < 1 && Math.random() < dt * .6) { t.wet = true; t.splash = .4 } // sprinklers water during droughts
       const wm = frosty() ? (t.cov ? .5 : 0) : drought() ? (t.wet ? 1.5 : .15) : raining() ? 1.25 : spr ? 1.25 : 1;
-      t.g = Math.min(1, t.g + dt / (GROW[t.f.type] * growMul()) * wm * sk(4) * (CH() && done('colmenas') ? 1.15 : 1) * (1 + .25 * cardN('abono') - .15 * cardN('prisa') + .6 * cardN('eterna') + .25 * famLv('cosecha')));
+      t.g = Math.min(1, t.g + dt / (GROW[t.f.type] * growMul()) * wm * sk(4) * (CH() && done('colmenas') ? 1.15 : 1) * (1 + .25 * cardN('abono') - .15 * cardN('prisa') + .6 * cardN('eterna') + (famLv('cosecha') >= 2 ? .4 : famLv('cosecha') ? .25 : 0)));
       if (frosty() && !t.cov) {
         if (dist(P.x, P.y, t.x, t.y) < 40) { t.cov = true; t.frz = 0; snd('cov', 500, .06, 'triangle', .04, .8) }
         else if ((t.frz = (t.frz || 0) + dt) > 15) { t.g = 0; t.frz = 0; S.frozen = (S.frozen || 0) + 1; if (!floats.some(o => o.txt === tr('frozen') && dist(o.x, o.y, t.x, t.y - 20) < 150)) float(tr('frozen'), t.x, t.y - 20, '#cfeaff') }
@@ -1139,10 +1140,10 @@ function updCards(T) {
 }
 function updCardTimers(dt) {
   if (cardN('roble') && S.hp < hpMax() && (S.rbT = (S.rbT || 0) + dt) >= 90) { S.rbT = 0; S.hp++; float(tr('oakUp'), P.x, P.y - 110, '#b8f0a0'); updHud() }
-  if (famLv('comercio') >= 2 && (S.inT = (S.inT || 0) + dt) >= 60) { S.inT = 0; S.money += 60; S.earned = (S.earned || 0) + 60; float('+60', P.x, P.y - 100, '#ffe58a'); updHud() }
+  if (famLv('comercio') >= 2 && (S.inT = (S.inT || 0) + dt) >= 60) { S.inT = 0; S.money += 40; S.earned = (S.earned || 0) + 40; float('+40', P.x, P.y - 100, '#ffe58a'); updHud() }
 }
 function offerCards() {
-  const T = S.ct, pool = Object.keys(CARDS).filter(id => cardN(id) < CARDS[id].max && !(id === 'cristal' && hpMax() <= 2) && !(CARDS[id].r === 'l' && T < 700)), pick = [];
+  const T = S.ct, pool = Object.keys(CARDS).filter(id => cardN(id) < CARDS[id].max && !(id === 'cristal' && hpMax() <= 2) && !(CARDS[id].r === 'l' && T < 1200)), pick = [];
   const of = r => pool.filter(id => CARDS[id].r === r && !pick.includes(id));
   for (let k = 0; k < 3; k++) {
     let r = Math.random(), want = r < .1 ? 'l' : r < .4 ? 'r' : 'c';
@@ -1222,7 +1223,7 @@ function pickCard(i) {
 }
 function hurtPlayer(w, cause = 'wolf') {
   if ((P.inv > 0 && cause !== 'tax') || S.dead) return;
-  if (cause !== 'tax' && (cardN('escudo') || famLv('defensa') >= 2) && !(S.shT > 0)) { S.shT = famLv('defensa') >= 2 ? 30 : 60; P.inv = 1.2; float(tr('shieldUp'), P.x, P.y - 90, '#ffe58a'); snd('block', 500, .12, 'triangle', .06, 1.4); return }
+  if (cause !== 'tax' && (cardN('escudo') || famLv('defensa') >= 2) && !(S.shT > 0)) { S.shT = famLv('defensa') >= 2 ? 45 : 60; P.inv = 1.2; float(tr('shieldUp'), P.x, P.y - 90, '#ffe58a'); snd('block', 500, .12, 'triangle', .06, 1.4); return }
   S.hp--; S.regT = 0; P.inv = 1.8; P.hurt = .45; S.cause = cause; if (cause === 'wolf' || cause === 'boar') P.calm = wolves.some(o => o.big && o.st !== 'dead' && o.st !== 'flee') ? 1.2 : 2.5; // shorter break during the big wolf's fight // after a bite no wolf bites for 3 s
   if (w) { const a = Math.atan2(P.y - w.y, P.x - w.x); P.kb = {x: Math.cos(a) * 90, y: Math.sin(a) * 90} }
   if (w && cause === 'wolf' && cardN('espinas') && !w.alpha && !w.big) { const a = Math.atan2(w.y - P.y, w.x - P.x); w.x += Math.cos(a) * 90; w.y += Math.sin(a) * 90; collide(w, 14); w.st = 'hunt'; w.cd = Math.max(w.cd || 0, 4); w.hit = .3 }
@@ -1267,7 +1268,7 @@ function updChallenge(dt) {
   if (bear) E.lastBoar = T;
   if (bossBusy(T)) E.lastBossT = T;
   if (T >= E.wolfT && (T - (E.lastBoar ?? -99) < 30 || T - (E.lastBossT ?? -99) < 25)) E.wolfT = T + 5;
-  if (T >= E.wolfT) { const big = !E.big && T >= 420; spawnWolves((big ? 5 : Math.min(T > 2400 ? 5 : 4, E.wave ? 3 + Math.floor((E.wave - 1) / 4) : 2)) + cardN('lobo') - (big ? 0 : cardN('alfa')), wolfHp(), big ? 0 : nBlack()); if (big) spawnBig(); E.wave++; E.wolfT = T + (rnd(130, 170) - Math.min(30, E.wave * 3)) * sk(3); E.wW = 0 }
+  if (T >= E.wolfT) { const big = !E.big && T >= 420; spawnWolves((big ? 5 : Math.min(T > 2400 ? 5 : 4, E.wave ? 3 + Math.floor((E.wave - 1) / 4) : 2)) + cardN('lobo') - (big ? 0 : cardN('alfa')) + (RG() && T > 900 ? 1 : 0), wolfHp(), big ? 0 : nBlack()); if (big) spawnBig(); E.wave++; E.wolfT = T + (rnd(130, 170) - Math.min(30, E.wave * 3)) * sk(3); E.wW = 0 }
   // season change (announced a few seconds late so it does not hide the tax collector)
   const sea = seasonAt(Math.max(0, T - 4));
   if (sea !== (E.sea || 0)) { E.sea = sea; showAlert(tr('aSeason')[sea], 'sun'); fanfare(); updClock(true); const wg = WAGE * ['pastor', 'apicultor'].filter(done).length; if (wg) { const p = Math.min(S.money, wg); S.money -= p; S.wagesPaid = (S.wagesPaid || 0) + p; updHud(); setTimeout(() => { if (playing) float(tr('wages')(wg), P.x, P.y - 110, '#ffd0a0') }, 1500) } }
@@ -2585,7 +2586,7 @@ let dpr = 1, cw = 0, ch = 0, scale = 1, cam = {x: 0, y: 0, ok: false};
 function resize() {
   dpr = Math.min(2, window.devicePixelRatio || 1); cw = innerWidth; ch = innerHeight;
   cv.width = cw * dpr; cv.height = ch * dpr;
-  const m = Math.min(cw, ch), view = clamp(m * .6, 380, 620);
+  const m = Math.min(cw, ch), view = clamp(m * .6, m < 520 ? 520 : 380, 620); // narrow phones see a bit more of the farm
   scale = m / view;
 }
 addEventListener('resize', resize);
