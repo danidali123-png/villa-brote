@@ -1581,8 +1581,9 @@ function updTax(dt, T) {
 // wild boar: tramples crops and charges at the farmer (dodge sideways, hit it while it is dizzy)
 function updBoars(dt, T) {
   const E = S.ev;
-  if (!E.bW && T > E.boarT - 6) { E.bW = 1; showAlert(tr('aBoar'), 'red'); snd('grunt', 110, .5, 'sawtooth', .07, .7) }
-  if (T >= E.boarT && (T - (E.lastWolf ?? -99) < 30 || E.wolfT - T < 10 || bossBusy(T))) { E.boarT = T + 5; E.bW = 0 }
+  const bHold = T - (E.lastWolf ?? -99) < 30 || E.wolfT - T < 10 || bossBusy(T);
+  if (!E.bW && T > E.boarT - 6 && !bHold) { E.bW = 1; showAlert(tr('aBoar'), 'red'); snd('grunt', 110, .5, 'sawtooth', .07, .7) } // warn once, only when it is really coming
+  if (T >= E.boarT && bHold) E.boarT = T + 5;
   if (T >= E.boarT) {
     const n = E.boarN >= 4 ? 2 : 1; E.boarN++; E.boarT = T + rnd(180, 240) * sk(1); E.bW = 0;
     for (let i = 0; i < n; i++) { const left = Math.random() < .5, x = left ? 40 : W - 40, y = rnd(500, 1000); boars.push({x, y, sx: x, sy: y, hp: 5, max: 5, st: 'roam', t: 0, cd: 2, hit: 0, dir: 1, moving: true, age: 0, tgt: null}) }
