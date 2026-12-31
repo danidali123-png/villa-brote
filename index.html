@@ -147,6 +147,10 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .book .prog{font-size:14px;font-weight:700;opacity:.7;font-variant-numeric:tabular-nums}
 .bookNew{background:#fff1c9;border:2px dashed #e0a516;border-radius:12px;padding:8px;font-weight:600;margin:6px 0}
 #bookCount{font-style:normal}
+#bakIn{width:100%;font:13px ui-monospace,monospace;border:3px solid #3b2a1a;border-radius:12px;padding:8px;resize:vertical;background:#fff;box-sizing:border-box}
+.bakH{font-size:20px;margin:20px 0 6px;color:#3b2a1a}
+.bakMsg{font-weight:600;margin:10px 0 0}.bakMsg.bad{color:#d9534f}.bakMsg.ok{color:#3a8a3a}
+#bakYes{background:#d9534f;color:#fff}
 .recs b{font-size:20px;font-variant-numeric:tabular-nums}
 .recs small{display:block;margin:0;font-size:13px;opacity:.75}
 .recs .res{font-size:14px;font-weight:600;text-align:right}
@@ -173,6 +177,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
     <button id="rogue" class="alt"><span data-t="rogueMode">Roguelite challenge</span> <em data-t="rogueTag">Upgrade cards</em></button>
     <button id="recBtn" class="alt" data-t="records">Records</button>
     <button id="bookBtn" class="alt"><span data-t="bookTitle">Farm book</span> <em id="bookCount"></em></button>
+    <button id="bakBtn" class="link" data-t="bakTitle">Backup</button>
     <div class="lang" role="group" aria-labelledby="langLbl">
       <span id="langLbl" data-t="language">Language</span>
       <div class="seg"><button data-lang="es">Español</button><button data-lang="en">English</button></div>
@@ -204,6 +209,20 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
     <button id="recClear" class="link" data-t="recClear">Clear records</button>
   </div>
 </div>
+<div class="over" id="bak" hidden>
+  <div class="card">
+    <h1 data-t="bakTitle">Backup</h1>
+    <p class="bookSub" data-t="bakSub">Save your farm, Farm book, stars and records to move them to another phone.</p>
+    <div class="row"><button id="bakCopy" data-t="bakCopy">Copy code</button><button class="alt" id="bakFile" data-t="bakFile">Download file</button></div>
+    <h2 class="bakH" data-t="bakLoadT">Load a backup</h2>
+    <textarea id="bakIn" rows="3" spellcheck="false"></textarea>
+    <div class="row"><button class="alt" id="bakPaste" data-t="bakPaste">Load code</button><button class="alt" id="bakOpen" data-t="bakOpen">Load file</button></div>
+    <input type="file" id="bakInFile" accept=".txt,.json,text/plain" hidden>
+    <p id="bakMsg" class="bakMsg" hidden></p>
+    <button id="bakYes" hidden data-t="bakYes">Yes, replace</button>
+    <div class="row"><button id="bakBack" class="alt" data-t="back">Back</button></div>
+  </div>
+</div>
 <div class="over" id="book" hidden>
   <div class="card">
     <h1 data-t="bookTitle">Farm book</h1>
@@ -221,7 +240,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
     <p class="bookNew" id="endBook" hidden></p>
     <div class="scoreBox" id="score"></div>
     <ul class="stats" id="stats"></ul>
-    <div class="row"><button class="alt" id="endRec" data-t="seeRec">Records</button><button class="alt" id="newFarm" data-t="newFarm">New farm</button><button id="keep" data-t="keep">Keep playing</button></div>
+    <div class="row"><button class="alt" id="endRec" data-t="seeRec">Records</button><button class="alt" id="endShare"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="vertical-align:-3px;margin-right:6px"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-t="share">Share</span></button><button class="alt" id="newFarm" data-t="newFarm">New farm</button><button id="keep" data-t="keep">Keep playing</button></div>
   </div>
 </div>
 <div class="over" id="dead" hidden>
@@ -230,7 +249,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
     <p data-t="deadText">The wolves got the better of you.</p>
     <div class="scoreBox" id="dscore"></div>
     <ul class="stats" id="dstats"></ul>
-    <div class="row"><button class="alt" id="deadRec" data-t="seeRec">Records</button><button class="alt" id="toMenu" data-t="toMenu">Menu</button><button id="retry" data-t="retry">Try again</button></div>
+    <div class="row"><button class="alt" id="deadRec" data-t="seeRec">Records</button><button class="alt" id="deadShare"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="vertical-align:-3px;margin-right:6px"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-t="share">Share</span></button><button class="alt" id="toMenu" data-t="toMenu">Menu</button><button id="retry" data-t="retry">Try again</button></div>
   </div>
 </div>
 <div id="alert" hidden></div>
@@ -568,6 +587,11 @@ const TXT = {
       vecinos: ['Vecinos generosos', 'Los encargos pagan un 50 % más'], amigo: ['Amigo del alcalde', 'Los impuestos bajan un 40 %'], suerte: ['Buen tiempo', 'Sequías, lluvias, tormentas y demás duran un 30 % menos'], escudo: ['Armadura de paja', 'Bloquea un golpe cada 60 s'], vampiro: ['Comelobos', 'Cada 8 lobos derrotados recuperas 1 corazón'], bolsa: ['Bolsa de monedas', '+250 monedas ahora mismo'],
       cristal: ['Horca de cristal', '+2 de daño, pero −1 corazón máximo'], lobo: ['Pacto del lobo', 'Vendes un 50 % más caro, pero cada manada trae un lobo más'], prisa: ['Prisa', 'Corres un 25 % más, pero los cultivos crecen un 15 % más lento'], avaricia: ['Avaricia', '+400 monedas ahora, pero los impuestos suben un 50 %']},
     dumped: n => 'Mochila vaciada (−' + n + ')', dumpLbl: 'Vaciar mochila',
+    bakTitle: 'Copia de seguridad', bakSub: 'Guarda tu granja, el Libro, las estrellas y los récords para pasarlos a otro móvil.', bakCopy: 'Copiar código', bakFile: 'Descargar archivo',
+    bakLoadT: 'Cargar una copia', bakPh: 'Pega aquí el código (empieza por VB1.)', bakPaste: 'Cargar código', bakOpen: 'Cargar archivo', bakYes: 'Sí, sustituir',
+    bakCopied: '¡Código copiado! Pégalo en una nota o mándatelo.', bakSelect: 'El código está en el cuadro de abajo: cópialo.', bakSaved: 'Archivo descargado.',
+    bakBad: 'Ese código o archivo no es una copia válida.', bakAsk: d => 'Copia del ' + d + '. Sustituirá la partida, el Libro y los récords de este móvil.', bakDone: '¡Copia cargada!',
+    share: 'Compartir', shareText: '¡Mira mi partida en Villa Brote!',
     bookTitle: 'Libro de la granja', bookSub: 'Cumple retos en tus partidas. Toca un premio para ponértelo.', bookOn: 'Ponérmelo', bookOff: 'Quitármelo',
     bookDone: r => '¡Reto del libro cumplido! Nuevo: ' + r, bookEnd: r => 'Nuevo en el Libro de la granja: ' + r,
     bookG: {winN: 'Celebra la Gran Feria en el modo normal', star3: 'Gana el modo normal con 3 estrellas', winC: 'Gana el modo desafío', winR: 'Gana el desafío roguelite', auto4: 'Ten los 4 niveles AUTO en una partida', queso: 'Vende 300 quesos', lobos: 'Ahuyenta 150 lobos', merch: 'Cumple 8 encargos del comerciante', fix: 'Arregla 10 averías', served: 'Atiende a 3000 vecinos'},
@@ -641,6 +665,11 @@ const TXT = {
       vecinos: ['Generous neighbours', 'Requests pay 50% more'], amigo: ['Mayor’s friend', 'Taxes are 40% lower'], suerte: ['Fair weather', 'Droughts, rain, storms and so on last 30% less'], escudo: ['Straw armour', 'Blocks one hit every 60 s'], vampiro: ['Wolf eater', 'Every 8 wolves defeated heals 1 heart'], bolsa: ['Bag of coins', '+250 coins right now'],
       cristal: ['Glass pitchfork', '+2 damage, but −1 max heart'], lobo: ['Wolf pact', 'You sell 50% dearer, but each pack brings one more wolf'], prisa: ['Hurry', 'You run 25% faster, but crops grow 15% slower'], avaricia: ['Greed', '+400 coins now, but taxes go up 50%']},
     dumped: n => 'Backpack emptied (−' + n + ')', dumpLbl: 'Empty backpack',
+    bakTitle: 'Backup', bakSub: 'Save your farm, Farm book, stars and records to move them to another phone.', bakCopy: 'Copy code', bakFile: 'Download file',
+    bakLoadT: 'Load a backup', bakPh: 'Paste the code here (it starts with VB1.)', bakPaste: 'Load code', bakOpen: 'Load file', bakYes: 'Yes, replace',
+    bakCopied: 'Code copied! Paste it in a note or send it to yourself.', bakSelect: 'The code is in the box below: copy it.', bakSaved: 'File downloaded.',
+    bakBad: 'That code or file is not a valid backup.', bakAsk: d => 'Backup from ' + d + '. It will replace the farm, Farm book and records on this phone.', bakDone: 'Backup loaded!',
+    share: 'Share', shareText: 'Check out my game in Sprout Village!',
     bookTitle: 'Farm book', bookSub: 'Complete challenges in your games. Tap a reward to wear it.', bookOn: 'Wear it', bookOff: 'Take it off',
     bookDone: r => 'Farm book challenge done! New: ' + r, bookEnd: r => 'New in the Farm book: ' + r,
     bookG: {winN: 'Celebrate the Great Fair in normal mode', star3: 'Win normal mode with 3 stars', winC: 'Win challenge mode', winR: 'Win the roguelite challenge', auto4: 'Get all 4 AUTO levels in one game', queso: 'Sell 300 cheeses', lobos: 'Drive off 150 wolves', merch: 'Complete 8 merchant deals', fix: 'Fix 10 breakdowns', served: 'Serve 3000 neighbours'},
@@ -673,7 +702,8 @@ const GOALS = [
   {id: 'queso', n: 300, r: 'morado'}, {id: 'lobos', n: 150, r: 'lana'}, {id: 'merch', n: 8, r: 'menta'}, {id: 'fix', n: 10, r: 'casco'}, {id: 'served', n: 3000, r: 'flor'},
 ];
 let bookNew = [], bsT = 0;
-function bookSave() { try { localStorage.setItem(BOOK_KEY, JSON.stringify(BOOK)) } catch (e) {} }
+let bakLock = false; // set while a backup is being restored, so nothing overwrites it
+function bookSave() { if (bakLock) return; try { localStorage.setItem(BOOK_KEY, JSON.stringify(BOOK)) } catch (e) {} }
 function bookGet(id) {
   if (BOOK.got.includes(id)) return;
   BOOK.got.push(id); bookSave(); updBookBtn();
@@ -693,6 +723,94 @@ function drawBookPrev() {
   ctx.setTransform(3.2, 0, 0, 3.2, 0, 0); drawChar(47, 74, {k: 'humano', shirt: '#d9534f', overall: COLS[BOOK.col], hat: BOOK.hat}, false, 1);
   ctx = old;
 }
+// ---------- backup: every villabrote_* key, as a code or a file
+const BAK_PRE = 'VB1.';
+function bakCode() {
+  try { if (playing && S && !S.dead) saveLS() } catch (e) {} bookSave();
+  const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('villabrote_')) o[k] = localStorage.getItem(k) }
+  return BAK_PRE + btoa(unescape(encodeURIComponent(JSON.stringify({v: 1, d: new Date().toISOString().slice(0, 10), keys: o}))));
+}
+function bakParse(txt) {
+  try {
+    txt = String(txt || '').replace(/\s+/g, ''); if (!txt.startsWith(BAK_PRE)) return null;
+    const o = JSON.parse(decodeURIComponent(escape(atob(txt.slice(BAK_PRE.length)))));
+    if (!o || !o.keys || typeof o.keys !== 'object') return null;
+    const keys = {}; for (const k in o.keys) if (k.startsWith('villabrote_') && typeof o.keys[k] === 'string') keys[k] = o.keys[k];
+    return Object.keys(keys).length ? {d: o.d, keys} : null;
+  } catch (e) { return null }
+}
+let bakPending = null;
+function bakMsg(t, cls) { const e = document.getElementById('bakMsg'); e.textContent = t; e.className = 'bakMsg ' + (cls || ''); e.hidden = !t }
+function bakTry(txt) {
+  bakPending = bakParse(txt); document.getElementById('bakYes').hidden = !bakPending;
+  bakMsg(bakPending ? tr('bakAsk')(bakPending.d ? bakPending.d.split('-').reverse().join('/') : '?') : tr('bakBad'), bakPending ? '' : 'bad');
+}
+function openBak() {
+  document.getElementById('intro').hidden = true; document.getElementById('bak').hidden = false;
+  document.getElementById('bakIn').value = ''; document.getElementById('bakIn').placeholder = tr('bakPh'); document.getElementById('bakYes').hidden = true; bakPending = null; bakMsg('');
+}
+document.getElementById('bakBtn').addEventListener('click', openBak);
+document.getElementById('bakBack').addEventListener('click', () => { document.getElementById('bak').hidden = true; document.getElementById('intro').hidden = false });
+document.getElementById('bakCopy').addEventListener('click', async () => {
+  const c = bakCode();
+  try { await navigator.clipboard.writeText(c); bakMsg(tr('bakCopied'), 'ok') }
+  catch (e) { const t = document.getElementById('bakIn'); t.value = c; t.select(); bakMsg(tr('bakSelect'), 'ok') }
+});
+document.getElementById('bakFile').addEventListener('click', () => {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([bakCode()], {type: 'text/plain'}));
+  a.download = 'villa-brote-' + new Date().toISOString().slice(0, 10) + '.txt'; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); bakMsg(tr('bakSaved'), 'ok');
+});
+document.getElementById('bakPaste').addEventListener('click', () => bakTry(document.getElementById('bakIn').value));
+document.getElementById('bakOpen').addEventListener('click', () => document.getElementById('bakInFile').click());
+document.getElementById('bakInFile').addEventListener('change', e => { const f = e.target.files[0]; if (!f) return; f.text().then(bakTry); e.target.value = '' });
+document.getElementById('bakYes').addEventListener('click', () => {
+  if (!bakPending) return;
+  const old = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('villabrote_')) old.push(k) }
+  bakLock = true; clearTimeout(bsT);
+  old.forEach(k => localStorage.removeItem(k)); for (const k in bakPending.keys) localStorage.setItem(k, bakPending.keys[k]);
+  playing = false; bakMsg(tr('bakDone'), 'ok'); setTimeout(() => location.reload(), 700);
+});
+
+// ---------- share image at the end of a game
+let lastScore = null;
+async function shareImg(win) {
+  try { await document.fonts.load('700 60px Fredoka') } catch (e) {}
+  const c = document.createElement('canvas'); c.width = 1080; c.height = 1350;
+  const old = ctx; ctx = c.getContext('2d');
+  const F = (w, px) => w + ' ' + px + 'px Fredoka, system-ui, sans-serif';
+  const txt = (t, x, y, w, px, col, al = 'center') => { ctx.font = F(w, px); ctx.textAlign = al; ctx.fillStyle = col; ctx.fillText(t, x, y) };
+  const g = ctx.createLinearGradient(0, 0, 0, 1350); g.addColorStop(0, '#9ed97a'); g.addColorStop(1, '#5ea343'); ctx.fillStyle = g; ctx.fillRect(0, 0, 1080, 1350);
+  ctx.fillStyle = 'rgba(255,255,255,.12)'; for (let i = 0; i < 40; i++) circ((i * 263) % 1080, (i * 151) % 1350, 6 + (i % 4) * 3);
+  ctx.fillStyle = '#3b2a1a'; rr(70, 88, 940, 1190, 56); ctx.fillStyle = '#fffaf0'; rr(70, 70, 940, 1190, 56);
+  txt(tr('title'), 540, 175, 700, 84, '#e0662e');
+  txt(mode === 'rogue' ? tr('rogueMode') : mode === 'chal' ? tr('challenge') : tr('normal'), 540, 235, 600, 38, '#8a6a4a');
+  // farmer
+  ctx.save(); ctx.translate(540, 600); ctx.scale(4.4, 4.4); drawChar(0, 0, {k: 'humano', shirt: '#d9534f', overall: COLS[BOOK.col] || COLS.azul, hat: BOOK.hat}, false, 1); ctx.restore();
+  txt(win ? tr('endTitle') : tr('deadTitle'), 540, 690, 700, 60, win ? '#3a8a3a' : '#d9534f');
+  let y = 780;
+  if (win) { const n = starsFor(); for (let i = 0; i < 3; i++) { const sx = 420 + i * 120, sy = 765; ctx.beginPath(); for (let k = 0; k < 10; k++) { const r = k % 2 ? 22 : 50, a = -Math.PI / 2 + k * Math.PI / 5; ctx.lineTo(sx + Math.cos(a) * r, sy + Math.sin(a) * r) } ctx.closePath(); ctx.fillStyle = i < n ? '#f5bd2e' : '#e7d9bd'; ctx.fill(); ctx.lineWidth = 7; ctx.strokeStyle = '#3b2a1a'; ctx.lineJoin = 'round'; ctx.stroke() } y = 870 }
+  const rows = [[win ? tr('stTime') : tr('stSurv'), fmtT(win ? (S.endT || S.playT || 0) : S.ct)]];
+  if (CH() && lastScore != null) rows.push([tr('score'), lastScore.toLocaleString(lang === 'es' ? 'es-ES' : 'en-US')]);
+  rows.push([tr('stEarned'), (S.earned || 0).toLocaleString(lang === 'es' ? 'es-ES' : 'en-US')]);
+  if (CH()) rows.push([tr('stWolves'), S.kills || 0]); else rows.push([tr('stServed'), S.served || 0]);
+  for (const [k, v] of rows) { txt(k, 170, y, 600, 40, '#3b2a1a', 'left'); txt(String(v), 910, y, 700, 44, '#3b2a1a', 'right'); ctx.fillStyle = '#e7d9bd'; ctx.fillRect(170, y + 22, 740, 4); y += 70 }
+  if (RG() && (S.cards || []).length) {
+    ctx.font = F(600, 30); ctx.textAlign = 'center'; ctx.fillStyle = '#8a5cc2';
+    let line = tr('cardsOwned') + ': ' + cardList(); while (ctx.measureText(line).width > 820 && line.length > 10) line = line.slice(0, -2);
+    if (line.length < (tr('cardsOwned') + ': ' + cardList()).length) line = line.replace(/[ ,]+$/, '') + '…';
+    ctx.fillText(line, 540, y + 10); y += 50;
+  }
+  txt(tr('bookTitle') + ' · ' + BOOK.got.length + '/' + GOALS.length, 540, 1185, 600, 32, '#8a6a4a');
+  txt('danidali123-png.github.io/villa-brote', 540, 1230, 600, 28, '#b09a7a');
+  ctx = old;
+  const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+  const file = new File([blob], 'villa-brote.png', {type: 'image/png'});
+  try { if (navigator.canShare && navigator.canShare({files: [file]})) { await navigator.share({files: [file], text: tr('shareText')}); return } } catch (e) { if (e && e.name === 'AbortError') return }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'villa-brote.png'; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+document.getElementById('endShare').addEventListener('click', () => shareImg(true));
+document.getElementById('deadShare').addEventListener('click', () => shareImg(false));
+
 function openBook() {
   document.getElementById('intro').hidden = true; document.getElementById('book').hidden = false;
   const ul = document.getElementById('bookList'); ul.textContent = '';
@@ -745,7 +863,7 @@ const serial = () => ({...S, px: P.x, py: P.y});
 const KEY = () => mode === 'rogue' ? 'villabrote_rogue_v1' : mode === 'chal' ? 'villabrote_chal_v1' : 'villabrote_v1';
 
 function loadLS() { try { const d = JSON.parse(localStorage.getItem(KEY())); return d && !d.dead ? d : null } catch (e) { return null } }
-function saveLS() { if (S.dead) return; try { localStorage.setItem(KEY(), JSON.stringify(serial())) } catch (e) {} }
+function saveLS() { if (S.dead || bakLock) return; try { localStorage.setItem(KEY(), JSON.stringify(serial())) } catch (e) {} }
 
 function start(d) {
   if (d && d.mode) mode = d.mode;
@@ -1859,6 +1977,7 @@ function saveRecord(win) {
 }
 let lastRecId = null;
 function showScore(box, r) {
+  lastScore = r ? r.sc.total : null;
   box.textContent = ''; if (!r) return;
   const big = document.createElement('big'), lbl = document.createElement('span'); big.textContent = r.sc.total.toLocaleString(lang === 'es' ? 'es-ES' : 'en-US'); lbl.textContent = tr('score');
   box.append(big, lbl);
